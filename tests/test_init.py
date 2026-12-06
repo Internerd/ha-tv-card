@@ -149,7 +149,15 @@ class FakeTvheadend:
         return AiohttpClientMockResponse(method, url, json={"entries": self.upcoming})
 
     async def _post(self, method, url, data):
-        self.posts.append((url.path, dict(data or {})))
+        data = dict(data or {})
+        self.posts.append((url.path, data))
+        # Like Tvheadend: a single event needs both fields, even an empty profile.
+        if url.path.endswith("create_by_event") and not (
+            "config_uuid" in data and data.get("event_id")
+        ):
+            return AiohttpClientMockResponse(method, url, status=400)
+        if url.path.endswith("create") and "conf" not in data:
+            return AiohttpClientMockResponse(method, url, status=400)
         if url.path.endswith("create_by_event"):
             return AiohttpClientMockResponse(method, url, json={"uuid": ["dvr-1"]})
         if url.path.endswith("create"):
@@ -313,6 +321,7 @@ async def test_tvheadend_recorder(
     path, data = tvh.posts[-1]
     assert path == "/api/dvr/entry/create_by_event"
     assert int(data["event_id"]) == 1001
+    assert data["config_uuid"] == ""
 
     # Tvheadend reports the timer as scheduled.
     tvh.upcoming = [

@@ -614,6 +614,28 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
     `],t([ft()],te.prototype,"selected",void 0),te=t([pt("tv-planner-next-card")],te);const ee=76;let ie,se=class extends Xt{constructor(){super(...arguments),this.day=0,this.searching=!1,this.scrolledFor="",this.details=new Map}static getStubConfig(){return{show_preview:!0}}static async getConfigElement(){return await Promise.resolve().then(function(){return ne}),document.createElement("tv-planner-card-editor")}getCardSize(){return 10}getGridOptions(){return{columns:"full",rows:8,min_rows:4}}get pxPerSecond(){return(this.config.hour_width??240)/3600}get rowHeight(){return this.config.row_height??56}dayStart(){return this.hass?Wt(this.hass,this.now,this.day):this.now}window(){const t=this.dayStart();return[t-14400,t+97200]}updated(t){super.updated(t);const e=`${this.day}|${this.data?"data":""}`;this.data&&this.scroller&&this.scrolledFor!==e&&(this.scrolledFor=e,this.scrollToNow(!1))}scrollToNow(t=!0){if(!this.scroller)return;const e=this.dayStart(),i=this.scroller.clientWidth-ee,s=((0===this.day?this.now:e+64800)-e)*this.pxPerSecond-.25*i;this.scroller.scrollTo({left:Math.max(0,s),behavior:t?"smooth":"auto"})}setDay(t){this.day=t,this.focused=void 0,this.preview=void 0,this.maybeLoad()}focusProgramme(t,e){if(this.focused?.programme.id===t.id)return;if(this.focused={programme:t,channel:e},!1===this.config.show_preview||!this.hass)return;window.clearTimeout(this.previewTimer);const i=this.details.get(t.id);this.preview=i,i||(this.previewTimer=window.setTimeout(async()=>{try{const e=await Gt.get(this.hass).detail(t.id);this.details.set(t.id,e),this.focused?.programme.id===t.id&&(this.preview=e)}catch{}},250))}async search(t){if(this.hass)if(t.trim().length<2)this.results=void 0;else try{this.results=await Gt.get(this.hass).search(t)}catch{this.results=[]}}render(){if(!this.config)return G;const t=this.hass,e=Math.max(1,Math.min(this.config.days??this.info?.days_ahead??7,14));return B`<ha-card>
       <div class="header">
         <div class="title">${this.config.title??zt(t,"epg_title")}</div>
+        <div class="clock">${t?Vt(t,this.now):""}</div>
+      </div>
+      <div class="toolbar">
+        <button class="chip now-btn" @click=${()=>0===this.day?this.scrollToNow():this.setDay(0)}>
+          ${zt(t,"now")}
+        </button>
+        ${this.searching?B`<div class="search">
+              <input
+                type="search"
+                placeholder=${zt(t,"search")}
+                autofocus
+                @input=${t=>this.search(t.target.value)}
+              />
+            </div>`:B`<div class="days">
+              ${t?Array.from({length:e},(t,e)=>e).map(e=>B`<button
+                      class="chip"
+                      aria-pressed=${e===this.day?"true":"false"}
+                      @click=${()=>this.setDay(e)}
+                    >
+                      ${Bt(t,Wt(t,this.now,e)+43200,this.now)}
+                    </button>`):G}
+            </div>`}
         <button
           class="icon-btn"
           aria-label=${zt(t,"search")}
@@ -622,26 +644,7 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
         >
           ${Et(Ct,"icon")}
         </button>
-        <button class="chip now-btn" @click=${()=>0===this.day?this.scrollToNow():this.setDay(0)}>
-          ${zt(t,"now")}
-        </button>
       </div>
-      ${this.searching?B`<div class="search">
-            <input
-              type="search"
-              placeholder=${zt(t,"search")}
-              autofocus
-              @input=${t=>this.search(t.target.value)}
-            />
-          </div>`:B`<div class="days">
-            ${t?Array.from({length:e},(t,e)=>e).map(e=>B`<button
-                    class="chip"
-                    aria-pressed=${e===this.day?"true":"false"}
-                    @click=${()=>this.setDay(e)}
-                  >
-                    ${Bt(t,Wt(t,this.now,e)+43200,this.now)}
-                  </button>`):G}
-          </div>`}
       ${this.renderMessage()??(this.searching&&this.results?this.renderResults():B`${this.renderPreview()}${this.renderGrid()}`)}
     </ha-card>`}renderResults(){const t=this.hass;return this.results?.length?B`<div class="results">
       ${this.results.map(e=>{const i=this.channel(e.ch??"");return B`<div class="result" @click=${()=>this.tap(e,i)}>
@@ -655,16 +658,18 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
             ${e.st?B`<div class="muted small ellipsis">${e.st}</div>`:G}
           </div>
         </div>`})}
-    </div>`:B`<div class="message">${zt(t,"no_results")}</div>`}renderPreview(){if(!1===this.config.show_preview||!this.hass)return G;let t=this.focused;if(!t){const e=this.channels()[0],i=e?this.current(e.key):void 0;e&&i&&(t={channel:e,programme:i})}if(!t)return G;const e=this.hass,i=this.preview?.id===t.programme.id?this.preview:t.programme,s=i.s<=this.now&&i.e>this.now,r="d"in i?i.d:null;return B`<div class="preview" @click=${()=>this.tap(t.programme,t.channel)}>
+    </div>`:B`<div class="message">${zt(t,"no_results")}</div>`}renderPreview(){if(!1===this.config.show_preview||!this.hass)return G;let t=this.focused;if(!t){const e=this.channels()[0],i=e?this.current(e.key):void 0;e&&i&&(t={channel:e,programme:i})}if(!t)return B`<div class="preview"></div>`;const e=this.hass,i=this.preview?.id===t.programme.id?this.preview:t.programme,s=i.s<=this.now&&i.e>this.now,r="d"in i?i.d:null,n=[i.ep,i.st].filter(Boolean).join(" · ");return B`<div class="preview" @click=${()=>this.tap(t.programme,t.channel)}>
       ${i.img?B`<div class="pimg" style="background-image:url('${i.img}')"></div>`:G}
       <div class="pmain">
         <div class="pmeta muted">
-          ${t.channel.name} · ${Bt(e,i.s,this.now)} ${Vt(e,i.s)} –
-          ${Vt(e,i.e)} · ${It(e,i.e-i.s)}
+          <span class="ellipsis">
+            ${t.channel.name} · ${Bt(e,i.s,this.now)} ${Vt(e,i.s)} –
+            ${Vt(e,i.e)} · ${It(e,i.e-i.s)}
+          </span>
+          ${s?B`<div class="progress pprog"><div style="width:${(this.now-i.s)/(i.e-i.s)*100}%"></div></div>`:G}
         </div>
-        <div class="ptitle">${i.t} ${Pt(i.f)}</div>
-        ${i.st||i.ep?B`<div class="psub">${[i.ep,i.st].filter(Boolean).join(" · ")}</div>`:G}
-        ${s?B`<div class="progress pprog"><div style="width:${(this.now-i.s)/(i.e-i.s)*100}%"></div></div>`:G}
+        <div class="ptitle ellipsis">${i.t} ${Pt(i.f)}</div>
+        ${n?B`<div class="psub ellipsis">${n}</div>`:G}
         ${r?B`<div class="pdesc muted">${r}</div>`:G}
       </div>
     </div>`}renderGrid(){const t=this.hass,e=this.channels();if(!e.length)return B`<div class="message">${zt(t,"no_data")}</div>`;const i=this.dayStart(),s=i+97200,r=this.pxPerSecond,n=(s-i)*r,o=this.now>=i&&this.now<s?(this.now-i)*r:null,a=[];for(let t=i;t<=s;t+=1800)a.push(t);const l=this.config.height?`${this.config.height}px`:"auto";return B`<div class="scroller" style="max-height:${l}">
@@ -727,22 +732,35 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
         background: color-mix(in srgb, var(--tvp-now) 18%, transparent);
         border-color: color-mix(in srgb, var(--tvp-now) 50%, transparent);
       }
-      .days {
+      .toolbar {
         display: flex;
+        align-items: center;
         gap: 6px;
         padding: 2px 16px 8px;
+      }
+      .toolbar > button {
+        flex: none;
+      }
+      .toolbar > .now-btn {
+        margin-right: 4px;
+      }
+      .days {
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        gap: 6px;
         overflow-x: auto;
         scrollbar-width: none;
-        contain: inline-size;
       }
       .search {
-        padding: 2px 16px 8px;
+        flex: 1 1 auto;
+        min-width: 0;
       }
       .search input {
         width: 100%;
         box-sizing: border-box;
         font: inherit;
-        padding: 8px 12px;
+        padding: 5px 12px;
         border-radius: 10px;
         border: 1px solid var(--tvp-line);
         background: var(--tvp-surface);
@@ -786,11 +804,13 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
         border-radius: 14px;
         background: var(--tvp-surface);
         cursor: pointer;
-        min-height: 92px;
+        /* Fixed: hovering other programmes or loading details must not resize it. */
+        height: 104px;
+        overflow: hidden;
       }
       .pimg {
         flex: none;
-        width: 168px;
+        height: 100%;
         aspect-ratio: 16 / 9;
         border-radius: 10px;
         background-size: cover;
@@ -799,29 +819,46 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       .pmain {
         min-width: 0;
         flex: 1;
+        display: flex;
+        flex-direction: column;
       }
       .pmeta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         font-size: 0.8rem;
+        line-height: 1.3;
+      }
+      .pmeta .ellipsis {
+        min-width: 0;
       }
       .ptitle {
         font-size: 1.2rem;
         font-weight: 700;
-        margin: 2px 0;
+        line-height: 1.35;
+        margin: 1px 0;
       }
       .psub {
         font-size: 0.9rem;
+        line-height: 1.3;
       }
       .pprog {
-        margin: 6px 0;
-        max-width: 280px;
+        flex: none;
+        width: 120px;
       }
       .pdesc {
         font-size: 0.85rem;
-        margin-top: 4px;
+        line-height: 1.3;
+        margin-top: 3px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+      }
+      @media (max-width: 600px) {
+        .pimg {
+          display: none;
+        }
       }
       .scroller {
         overflow: auto;

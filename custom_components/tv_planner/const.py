@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "tv_planner"
 NAME: Final = "TV Planner"
-VERSION: Final = "0.1.2"
+VERSION: Final = "0.1.3"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/tv_planner_static"

@@ -125,6 +125,34 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
     return html`<ha-card>
       <div class="header">
         <div class="title">${this.config.title ?? t(hass, "epg_title")}</div>
+        <div class="clock">${hass ? fmtTime(hass, this.now) : ""}</div>
+      </div>
+      <div class="toolbar">
+        <button class="chip now-btn" @click=${() => (this.day === 0 ? this.scrollToNow() : this.setDay(0))}>
+          ${t(hass, "now")}
+        </button>
+        ${this.searching
+          ? html`<div class="search">
+              <input
+                type="search"
+                placeholder=${t(hass, "search")}
+                autofocus
+                @input=${(ev: Event) => this.search((ev.target as HTMLInputElement).value)}
+              />
+            </div>`
+          : html`<div class="days">
+              ${hass
+                ? Array.from({ length: days }, (_, i) => i).map(
+                    (i) => html`<button
+                      class="chip"
+                      aria-pressed=${i === this.day ? "true" : "false"}
+                      @click=${() => this.setDay(i)}
+                    >
+                      ${dayLabel(hass, startOfDay(hass, this.now, i) + 43200, this.now)}
+                    </button>`,
+                  )
+                : nothing}
+            </div>`}
         <button
           class="icon-btn"
           aria-label=${t(hass, "search")}
@@ -136,32 +164,7 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
         >
           ${icon(ICONS.magnify, "icon")}
         </button>
-        <button class="chip now-btn" @click=${() => (this.day === 0 ? this.scrollToNow() : this.setDay(0))}>
-          ${t(hass, "now")}
-        </button>
       </div>
-      ${this.searching
-        ? html`<div class="search">
-            <input
-              type="search"
-              placeholder=${t(hass, "search")}
-              autofocus
-              @input=${(ev: Event) => this.search((ev.target as HTMLInputElement).value)}
-            />
-          </div>`
-        : html`<div class="days">
-            ${hass
-              ? Array.from({ length: days }, (_, i) => i).map(
-                  (i) => html`<button
-                    class="chip"
-                    aria-pressed=${i === this.day ? "true" : "false"}
-                    @click=${() => this.setDay(i)}
-                  >
-                    ${dayLabel(hass, startOfDay(hass, this.now, i) + 43200, this.now)}
-                  </button>`,
-                )
-              : nothing}
-          </div>`}
       ${this.renderMessage() ??
       (this.searching && this.results ? this.renderResults() : html`${this.renderPreview()}${this.renderGrid()}`)}
     </ha-card>`;
@@ -196,23 +199,27 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
       const programme = channel ? this.current(channel.key) : undefined;
       if (channel && programme) focused = { channel, programme };
     }
-    if (!focused) return nothing;
+    // The preview keeps one height so the grid below never jumps.
+    if (!focused) return html`<div class="preview"></div>`;
     const hass = this.hass;
     const p = this.preview?.id === focused.programme.id ? this.preview : focused.programme;
     const running = p.s <= this.now && p.e > this.now;
     const description = "d" in p ? (p as ProgrammeDetail).d : null;
+    const sub = [p.ep, p.st].filter(Boolean).join(" · ");
     return html`<div class="preview" @click=${() => this.tap(focused!.programme, focused!.channel)}>
       ${p.img ? html`<div class="pimg" style="background-image:url('${p.img}')"></div>` : nothing}
       <div class="pmain">
         <div class="pmeta muted">
-          ${focused.channel.name} · ${dayLabel(hass, p.s, this.now)} ${fmtTime(hass, p.s)} –
-          ${fmtTime(hass, p.e)} · ${fmtDuration(hass, p.e - p.s)}
+          <span class="ellipsis">
+            ${focused.channel.name} · ${dayLabel(hass, p.s, this.now)} ${fmtTime(hass, p.s)} –
+            ${fmtTime(hass, p.e)} · ${fmtDuration(hass, p.e - p.s)}
+          </span>
+          ${running
+            ? html`<div class="progress pprog"><div style="width:${((this.now - p.s) / (p.e - p.s)) * 100}%"></div></div>`
+            : nothing}
         </div>
-        <div class="ptitle">${p.t} ${flagIcons(p.f)}</div>
-        ${p.st || p.ep ? html`<div class="psub">${[p.ep, p.st].filter(Boolean).join(" · ")}</div>` : nothing}
-        ${running
-          ? html`<div class="progress pprog"><div style="width:${((this.now - p.s) / (p.e - p.s)) * 100}%"></div></div>`
-          : nothing}
+        <div class="ptitle ellipsis">${p.t} ${flagIcons(p.f)}</div>
+        ${sub ? html`<div class="psub ellipsis">${sub}</div>` : nothing}
         ${description ? html`<div class="pdesc muted">${description}</div>` : nothing}
       </div>
     </div>`;
@@ -323,22 +330,35 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
         background: color-mix(in srgb, var(--tvp-now) 18%, transparent);
         border-color: color-mix(in srgb, var(--tvp-now) 50%, transparent);
       }
-      .days {
+      .toolbar {
         display: flex;
+        align-items: center;
         gap: 6px;
         padding: 2px 16px 8px;
+      }
+      .toolbar > button {
+        flex: none;
+      }
+      .toolbar > .now-btn {
+        margin-right: 4px;
+      }
+      .days {
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        gap: 6px;
         overflow-x: auto;
         scrollbar-width: none;
-        contain: inline-size;
       }
       .search {
-        padding: 2px 16px 8px;
+        flex: 1 1 auto;
+        min-width: 0;
       }
       .search input {
         width: 100%;
         box-sizing: border-box;
         font: inherit;
-        padding: 8px 12px;
+        padding: 5px 12px;
         border-radius: 10px;
         border: 1px solid var(--tvp-line);
         background: var(--tvp-surface);
@@ -382,11 +402,13 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
         border-radius: 14px;
         background: var(--tvp-surface);
         cursor: pointer;
-        min-height: 92px;
+        /* Fixed: hovering other programmes or loading details must not resize it. */
+        height: 104px;
+        overflow: hidden;
       }
       .pimg {
         flex: none;
-        width: 168px;
+        height: 100%;
         aspect-ratio: 16 / 9;
         border-radius: 10px;
         background-size: cover;
@@ -395,29 +417,46 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
       .pmain {
         min-width: 0;
         flex: 1;
+        display: flex;
+        flex-direction: column;
       }
       .pmeta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         font-size: 0.8rem;
+        line-height: 1.3;
+      }
+      .pmeta .ellipsis {
+        min-width: 0;
       }
       .ptitle {
         font-size: 1.2rem;
         font-weight: 700;
-        margin: 2px 0;
+        line-height: 1.35;
+        margin: 1px 0;
       }
       .psub {
         font-size: 0.9rem;
+        line-height: 1.3;
       }
       .pprog {
-        margin: 6px 0;
-        max-width: 280px;
+        flex: none;
+        width: 120px;
       }
       .pdesc {
         font-size: 0.85rem;
-        margin-top: 4px;
+        line-height: 1.3;
+        margin-top: 3px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+      }
+      @media (max-width: 600px) {
+        .pimg {
+          display: none;
+        }
       }
       .scroller {
         overflow: auto;

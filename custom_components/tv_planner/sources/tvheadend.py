@@ -282,10 +282,11 @@ class TvheadendSource(EpgSource):
         """Schedule one recording for an EPG event."""
         data: dict[str, Any] = {
             "event_id": event_id,
+            # Tvheadend rejects the call without this field; empty means the
+            # default profile.
+            "config_uuid": self.config.get(CONF_DVR_PROFILE) or "",
             "comment": self.comment(rule_id),
         }
-        if profile := self.config.get(CONF_DVR_PROFILE):
-            data["config_uuid"] = profile
         result = await self._request("api/dvr/entry/create_by_event", data=data)
         return _first_uuid(result)
 

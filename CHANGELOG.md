@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- Single recordings on Tvheadend failed with HTTP 400 when the default
+  recording profile was used: the profile field is now always sent.
+- Programme guide: "Now", the days and search share one bar, and the
+  preview keeps a fixed height so the guide no longer jumps while you move
+  over programmes or details load.
+
 ## 0.1.2
 
 - Source devices are linked to the TV Planner device through the device
