@@ -10,8 +10,8 @@
 - Repair notice when the Tvheadend recording profile does not keep its
   recording log forever, because Tvheadend then records episodes again
   after their files were deleted.
-- Diagnostics download for the integration (no addresses, passwords or
-  titles).
+- Diagnostics download for the integration (no addresses, passwords,
+  names or titles).
 - `tv_planner.add_rule` accepts `dedup` for series recordings.
 
 ## 0.1.3

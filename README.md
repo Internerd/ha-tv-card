@@ -258,8 +258,8 @@ The event carries `title`, `subtitle`, `channel`, `channel_key`,
 *Settings → Devices & services → TV Planner → ⋮ → Download diagnostics*
 contains the source states, rule counts and, for Tvheadend, the server
 version, the recording profile's log retention and how each series
-recording detects repeats. It contains no addresses, passwords, titles or
-channel lists.
+recording detects repeats. It contains no addresses, passwords, source or
+profile names, titles or channel lists.
 
 ## Development
 

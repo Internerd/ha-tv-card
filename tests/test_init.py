@@ -494,10 +494,17 @@ async def test_retention_issue_and_diagnostics(
     diag = await async_get_config_entry_diagnostics(hass, entry)
     recorder = diag["recorder"]
     assert recorder["dedup_default"] == "subtitle"
-    assert recorder["profile"]["retention"] == TVH_RETENTION_FOREVER
-    assert [r["tag"] for r in recorder["series_rules"]] == ["ha:", "tv_planner:"]
+    assert recorder["profile"] == {
+        "default": True,
+        "retention": TVH_RETENTION_FOREVER,
+        "removal": None,
+    }
+    assert [r["tv_planner"] for r in recorder["series_rules"]] == [False, True]
     assert [r["record"] for r in recorder["series_rules"]] == [8, 8]
-    assert "tvh.local" not in json.dumps(diag)
+    dump = json.dumps(diag)
+    assert all("title" not in source for source in diag["sources"])
+    for private in ("tvh.local", "profile-default", "^X$", "ha:123", "abc"):
+        assert private not in dump
 
 
 async def test_options_channels(

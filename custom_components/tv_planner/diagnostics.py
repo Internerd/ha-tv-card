@@ -29,6 +29,7 @@ async def async_get_config_entry_diagnostics(
     sources = []
     for source in hub.sources.values():
         status = source.status()
+        status.pop("title", None)  # free text chosen by the user
         status["last_error"] = _scrub(status.get("last_error"))
         sources.append(status)
     rules = Counter(rule.type for rule in hub.rules.values())
@@ -60,19 +61,21 @@ async def _recorder(dvr: TvheadendSource) -> dict[str, Any]:
         info = await dvr.async_server_info()
         out["server_version"] = info.get("sw_version")
         out["api_version"] = info.get("api_version")
-        out["profile"] = await dvr.async_dvr_profile()
+        if profile := await dvr.async_dvr_profile():
+            # Name and id are left out: users name their profiles themselves.
+            out["profile"] = {
+                "default": not profile["name"],
+                "retention": profile["retention"],
+                "removal": profile["removal"],
+            }
         tag = f"{dvr.tag}:"
-        autorecs = await dvr.async_autorecs()
         out["series_rules"] = [
             {
                 "record": a["record"],
                 "enabled": a["enabled"],
-                "tag": a["comment"].split(":", 1)[0] + ":"
-                if ":" in a["comment"]
-                else None,
                 "tv_planner": a["comment"].startswith(tag),
             }
-            for a in autorecs
+            for a in await dvr.async_autorecs()
         ]
     except SourceError as err:
         out["error"] = _scrub(str(err))
