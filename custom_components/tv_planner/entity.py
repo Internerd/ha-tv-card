@@ -47,7 +47,7 @@ class TvPlannerEntity(Entity):
 
 
 class SourceEntity(TvPlannerEntity):
-    """Entity of one source (shown as its own device)."""
+    """Entity of one source (shown as its own device, linked to the hub on setup)."""
 
     listen_to = frozenset({"status", "epg"})
 
@@ -60,6 +60,5 @@ class SourceEntity(TvPlannerEntity):
             identifiers={(DOMAIN, source.id)},
             name=source.title,
             entry_type=DeviceEntryType.SERVICE,
-            via_device=(DOMAIN, hub.entry.entry_id),
             model=source.kind,
         )

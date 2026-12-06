@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Source devices are linked to the TV Planner device through the device
+  registry, which removes a deprecation warning in newer Home Assistant
+  versions.
+
 ## 0.1.1
 
 - Channel names no longer show the country prefix some guides use

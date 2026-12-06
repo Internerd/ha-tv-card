@@ -9,12 +9,12 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 from . import services, websocket
-from .const import DOMAIN, FRONTEND_SCRIPT, FRONTEND_URL_BASE
+from .const import DOMAIN, FRONTEND_SCRIPT, FRONTEND_URL_BASE, NAME, VERSION
 from .hub import TvPlannerConfigEntry, TvPlannerHub
 
 PLATFORMS: list[Platform] = [
@@ -59,6 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TvPlannerConfigEntry) ->
     hub = TvPlannerHub(hass, entry)
     await hub.async_setup()
     entry.runtime_data = hub
+    _async_register_devices(hass, entry, hub)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
@@ -68,6 +69,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: TvPlannerConfigEntry) ->
 
     entry.async_on_unload(async_at_started(hass, _started))
     return True
+
+
+@callback
+def _async_register_devices(
+    hass: HomeAssistant, entry: TvPlannerConfigEntry, hub: TvPlannerHub
+) -> None:
+    """Create the hub device and attach one device per source to it."""
+    registry = dr.async_get(hass)
+    hub_device = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=NAME,
+        entry_type=dr.DeviceEntryType.SERVICE,
+        sw_version=VERSION,
+    )
+    for source in hub.sources.values():
+        device = registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            config_subentry_id=source.id,
+            identifiers={(DOMAIN, source.id)},
+            name=source.title,
+            entry_type=dr.DeviceEntryType.SERVICE,
+            model=source.kind,
+        )
+        if device.via_device_id != hub_device.id:
+            registry.async_update_device(device.id, via_device_id=hub_device.id)
 
 
 async def _async_update_listener(

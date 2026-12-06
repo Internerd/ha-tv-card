@@ -9,6 +9,7 @@ from urllib.parse import parse_qs
 
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -162,7 +163,16 @@ async def test_xmltv_setup_and_websocket(
     """Programmes from XMLTV reach entities and the websocket API."""
     now = int(time.time())
     aioclient_mock.get(XMLTV_URL, text=make_xmltv(now))
-    await setup_entry(hass, [xmltv_subentry()])
+    entry = await setup_entry(hass, [xmltv_subentry()])
+
+    registry = dr.async_get(hass)
+    hub_device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    source_id = next(iter(entry.subentries))
+    source_device = registry.async_get_device(identifiers={(DOMAIN, source_id)})
+    assert hub_device is not None
+    assert source_device is not None
+    assert source_device.via_device_id == hub_device.id
+    assert source_device.config_entries_subentries[entry.entry_id] == {source_id}
 
     state = hass.states.get("sensor.tv_planner_programme_data")
     assert state is not None
