@@ -1,0 +1,8 @@
+{
+  "name": "TV Planner",
+  "render_readme": true,
+  "content_in_root": false,
+  "homeassistant": "2025.6.0",
+  "hacs": "2.0.0",
+  "zip_release": false
+}

@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "recording": { "default": "mdi:record-rec" }
+    },
+    "button": {
+      "refresh": { "default": "mdi:refresh" }
+    },
+    "calendar": {
+      "recordings": { "default": "mdi:record-rec" },
+      "favorites": { "default": "mdi:heart" }
+    },
+    "event": {
+      "programme": { "default": "mdi:television-guide" }
+    },
+    "sensor": {
+      "status": { "default": "mdi:television-guide" },
+      "next_recording": { "default": "mdi:record-rec" },
+      "last_update": { "default": "mdi:update" }
+    },
+    "switch": {
+      "scan_enabled": { "default": "mdi:satellite-uplink", "state": { "off": "mdi:satellite-variant" } }
+    },
+    "todo": {
+      "favorites": { "default": "mdi:heart" },
+      "series": { "default": "mdi:repeat" }
+    }
+  },
+  "services": {
+    "refresh": { "service": "mdi:refresh" },
+    "add_rule": { "service": "mdi:playlist-plus" },
+    "remove_rule": { "service": "mdi:playlist-remove" },
+    "get_programmes": { "service": "mdi:television-guide" }
+  }
+}

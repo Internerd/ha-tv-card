@@ -1,0 +1,377 @@
+"""Tvheadend source: channels, EPG and the recorder (DVR)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import time
+from typing import Any
+
+import aiohttp
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from ..const import (
+    CONF_DVR_PROFILE,
+    CONF_HOST,
+    CONF_PASSWORD,
+    CONF_TAG,
+    CONF_USE_DVR,
+    CONF_USE_EPG,
+    CONF_USERNAME,
+    CONF_VERIFY_SSL,
+    DEFAULT_REFRESH_HOURS_TVH,
+    DEFAULT_TAG,
+    MAX_DESCRIPTION,
+    SOURCE_TVHEADEND,
+)
+from ..models import Programme, SourceChannel, SourceData
+from . import EpgSource, SourceError
+from .dvbsi import genre_names
+
+_LOGGER = logging.getLogger(__name__)
+
+TIMEOUT = aiohttp.ClientTimeout(total=60, sock_connect=15)
+PAGE = 2000
+MAX_EVENTS = 200_000
+
+_LANG3 = {
+    "cs": "cze",
+    "da": "dan",
+    "de": "ger",
+    "en": "eng",
+    "es": "spa",
+    "fi": "fin",
+    "fr": "fre",
+    "hu": "hun",
+    "it": "ita",
+    "nb": "nor",
+    "nl": "dut",
+    "pl": "pol",
+    "pt": "por",
+    "sv": "swe",
+}
+
+
+class SourceAuthError(SourceError):
+    """Credentials were rejected."""
+
+
+class TvheadendSource(EpgSource):
+    """Tvheadend server via its JSON API."""
+
+    kind = SOURCE_TVHEADEND
+    default_refresh_hours = DEFAULT_REFRESH_HOURS_TVH
+    supports_dvr = True
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Initialize."""
+        super().__init__(*args, **kwargs)
+        self._digest: aiohttp.DigestAuthMiddleware | None = None
+
+    @property
+    def base_url(self) -> str:
+        """Server URL without trailing slash."""
+        host = str(self.config[CONF_HOST]).strip().rstrip("/")
+        if "://" not in host:
+            host = f"http://{host}"
+        if host.count(":") < 2:
+            host = f"{host}:9981"
+        return host
+
+    @property
+    def dvr_enabled(self) -> bool:
+        """Return True if recordings may be managed on this server."""
+        return bool(self.config.get(CONF_USE_DVR, True))
+
+    @property
+    def tag(self) -> str:
+        """Comment prefix that marks timers created by this integration."""
+        return str(self.config.get(CONF_TAG) or DEFAULT_TAG)
+
+    async def _request(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> Any:
+        """Call the API and return decoded JSON."""
+        session = async_get_clientsession(
+            self.hass, verify_ssl=bool(self.config.get(CONF_VERIFY_SSL, True))
+        )
+        user = self.config.get(CONF_USERNAME) or ""
+        password = self.config.get(CONF_PASSWORD) or ""
+        kwargs: dict[str, Any] = {"params": params, "timeout": TIMEOUT}
+        if data is not None:
+            kwargs["data"] = data
+        if user and self._digest is not None:
+            kwargs["middlewares"] = (self._digest,)
+        elif user:
+            kwargs["auth"] = aiohttp.BasicAuth(user, password)
+        method = "POST" if data is not None else "GET"
+        url = f"{self.base_url}/{path}"
+        try:
+            async with session.request(method, url, **kwargs) as response:
+                if response.status == 401 and user and self._digest is None:
+                    challenge = response.headers.get("WWW-Authenticate", "")
+                    if challenge.lower().startswith("digest"):
+                        self._digest = aiohttp.DigestAuthMiddleware(user, password)
+                        return await self._request(path, params, data)
+                if response.status in (401, 403):
+                    raise SourceAuthError("Access denied by Tvheadend")
+                if response.status != 200:
+                    raise SourceError(f"Tvheadend answered HTTP {response.status}")
+                text = await response.text(errors="replace")
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise SourceError(f"Cannot reach Tvheadend: {err}") from err
+        try:
+            return json.loads(text, strict=False) if text.strip() else {}
+        except ValueError as err:
+            raise SourceError("Tvheadend sent invalid JSON") from err
+
+    async def async_server_info(self) -> dict[str, Any]:
+        """Return server information (version)."""
+        return await self._request("api/serverinfo")
+
+    async def async_fetch(
+        self, earliest: int, latest: int, wanted: set[str] | None
+    ) -> SourceData:
+        """Load channels and (optionally) EPG events."""
+        data = SourceData(fetched_at=time.time())
+        result = await self._request("api/channel/grid", {"limit": 10000})
+        for entry in result.get("entries", []):
+            if not entry.get("enabled", True) or not entry.get("uuid"):
+                continue
+            uuid = entry["uuid"]
+            number = entry.get("number")
+            data.channels[uuid] = SourceChannel(
+                ref=uuid,
+                name=str(entry.get("name") or uuid),
+                logo=self._logo(entry.get("icon_public_url")),
+                number=str(number) if number not in (None, "", 0) else None,
+            )
+        if not self.config.get(CONF_USE_EPG, True) or wanted == set():
+            return data
+
+        selected = [
+            c
+            for c in data.channels.values()
+            if wanted is None or wanted.intersection(c.match_keys())
+        ]
+        if wanted is None:
+            events = await self._events_all()
+        else:
+            semaphore = asyncio.Semaphore(4)
+
+            async def load(uuid: str) -> list[dict[str, Any]]:
+                async with semaphore:
+                    return await self._events({"channel": uuid})
+
+            chunks = await asyncio.gather(*(load(c.ref) for c in selected))
+            events = [e for chunk in chunks for e in chunk]
+        for event in events:
+            programme = self._programme(event, earliest, latest)
+            if programme is not None:
+                data.programmes.setdefault(event["channelUuid"], []).append(programme)
+        for items in data.programmes.values():
+            items.sort(key=lambda p: p.start)
+        return data
+
+    async def _events(self, params: dict[str, Any]) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        start = 0
+        while start < MAX_EVENTS:
+            result = await self._request(
+                "api/epg/events/grid", {**params, "start": start, "limit": PAGE}
+            )
+            entries = result.get("entries", [])
+            out.extend(entries)
+            total = int(result.get("totalCount", result.get("total", 0)) or 0)
+            start += PAGE
+            if not entries or len(entries) < PAGE or (total and start >= total):
+                break
+        return out
+
+    async def _events_all(self) -> list[dict[str, Any]]:
+        return await self._events({})
+
+    def _programme(
+        self, event: dict[str, Any], earliest: int, latest: int
+    ) -> Programme | None:
+        try:
+            start = int(event["start"])
+            stop = int(event["stop"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if stop <= earliest or start >= latest or not event.get("channelUuid"):
+            return None
+        title = (event.get("title") or "").strip()
+        if not title:
+            return None
+        subtitle = (event.get("subtitle") or "").strip() or None
+        description = (event.get("description") or event.get("summary") or "").strip()
+        if subtitle and description == subtitle:
+            description = (event.get("summary") or "").strip()
+        if len(description) > MAX_DESCRIPTION:
+            description = description[: MAX_DESCRIPTION - 1] + "…"
+        image = event.get("image") or None
+        if image and not str(image).startswith(("http://", "https://")):
+            image = None
+        return Programme(
+            start=start,
+            stop=stop,
+            title=title,
+            subtitle=subtitle,
+            description=description or None,
+            categories=genre_names(event.get("genre") or []),
+            episode=(event.get("episodeOnscreen") or "").strip() or None,
+            image=image,
+            event_id=event.get("eventId"),
+        )
+
+    def _logo(self, value: Any) -> str | None:
+        if not value:
+            return None
+        value = str(value)
+        if value.startswith(("http://", "https://")):
+            return value
+        if self.config.get(CONF_USERNAME):
+            # Needs credentials, the browser cannot load it.
+            return None
+        return f"{self.base_url}/{value.lstrip('/')}"
+
+    # ---------------------------------------------------------------- DVR
+
+    def _lang(self) -> str:
+        return _LANG3.get(self.hass.config.language[:2], "eng")
+
+    def comment(self, rule_id: str) -> str:
+        """Comment stored on timers so they can be recognised later."""
+        return f"{self.tag}:{rule_id}"
+
+    async def async_dvr_profiles(self) -> list[tuple[str, str]]:
+        """Return (uuid, name) of the recording profiles."""
+        result = await self._request("api/dvr/config/grid", {"limit": 100})
+        return [
+            (e["uuid"], e.get("name") or "(Default profile)")
+            for e in result.get("entries", [])
+            if e.get("uuid")
+        ]
+
+    async def async_create_autorec(
+        self, title_regex: str, channel_uuid: str | None, rule_id: str
+    ) -> str:
+        """Create a series (autorec) rule, return its uuid."""
+        conf: dict[str, Any] = {
+            "enabled": True,
+            "title": title_regex,
+            "fulltext": False,
+            "comment": self.comment(rule_id),
+            "name": title_regex.strip("^$").replace("\\", "")[:60],
+        }
+        if channel_uuid:
+            conf["channel"] = channel_uuid
+        if profile := self.config.get(CONF_DVR_PROFILE):
+            conf["config_name"] = profile
+        result = await self._request(
+            "api/dvr/autorec/create", data={"conf": json.dumps(conf)}
+        )
+        return _first_uuid(result)
+
+    async def async_create_by_event(self, event_id: int, rule_id: str) -> str:
+        """Schedule one recording for an EPG event."""
+        data: dict[str, Any] = {
+            "event_id": event_id,
+            "comment": self.comment(rule_id),
+        }
+        if profile := self.config.get(CONF_DVR_PROFILE):
+            data["config_uuid"] = profile
+        result = await self._request("api/dvr/entry/create_by_event", data=data)
+        return _first_uuid(result)
+
+    async def async_create_timer(
+        self,
+        channel_uuid: str,
+        start: int,
+        stop: int,
+        title: str,
+        rule_id: str,
+    ) -> str:
+        """Schedule a recording by time (when no EPG event id is known)."""
+        conf: dict[str, Any] = {
+            "enabled": True,
+            "start": start,
+            "stop": stop,
+            "channel": channel_uuid,
+            "title": {self._lang(): title},
+            "comment": self.comment(rule_id),
+        }
+        if profile := self.config.get(CONF_DVR_PROFILE):
+            conf["config_name"] = profile
+        result = await self._request(
+            "api/dvr/entry/create", data={"conf": json.dumps(conf)}
+        )
+        return _first_uuid(result)
+
+    async def async_delete(self, uuid: str) -> None:
+        """Delete a timer or a series rule."""
+        await self._request("api/idnode/delete", data={"uuid": json.dumps([uuid])})
+
+    async def async_stop(self, uuid: str) -> None:
+        """Stop a running recording (the part recorded so far is kept)."""
+        await self._request("api/dvr/entry/stop", data={"uuid": json.dumps([uuid])})
+
+    async def async_upcoming(self) -> list[dict[str, Any]]:
+        """Return scheduled and running recordings."""
+        result = await self._request(
+            "api/dvr/entry/grid_upcoming", {"limit": 2000, "sort": "start"}
+        )
+        out = []
+        for entry in result.get("entries", []):
+            try:
+                start = int(entry.get("start_real") or entry["start"])
+                stop = int(entry.get("stop_real") or entry["stop"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            status = str(entry.get("sched_status") or "scheduled")
+            out.append(
+                {
+                    "uuid": entry.get("uuid"),
+                    "channel": entry.get("channel"),
+                    "channel_name": entry.get("channelname"),
+                    "start": start,
+                    "stop": stop,
+                    "title": entry.get("disp_title") or "",
+                    "subtitle": entry.get("disp_subtitle") or None,
+                    "status": "recording"
+                    if status.startswith("recording")
+                    else "scheduled",
+                    "autorec": entry.get("autorec") or None,
+                    "comment": entry.get("comment") or "",
+                    "event_id": entry.get("broadcast") or None,
+                }
+            )
+        return out
+
+    async def async_autorecs(self) -> list[dict[str, Any]]:
+        """Return the series rules on the server."""
+        result = await self._request("api/dvr/autorec/grid", {"limit": 2000})
+        return [
+            {
+                "uuid": e.get("uuid"),
+                "title": e.get("title") or "",
+                "channel": e.get("channel") or None,
+                "comment": e.get("comment") or "",
+                "enabled": bool(e.get("enabled", True)),
+            }
+            for e in result.get("entries", [])
+        ]
+
+
+def _first_uuid(result: Any) -> str:
+    uuid = result.get("uuid") if isinstance(result, dict) else None
+    if isinstance(uuid, list):
+        uuid = uuid[0] if uuid else None
+    if not uuid:
+        raise SourceError("Tvheadend did not confirm the recording")
+    return str(uuid)

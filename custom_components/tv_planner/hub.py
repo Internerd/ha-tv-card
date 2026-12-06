@@ -1,0 +1,862 @@
+"""Central object: sources, merged EPG, rules, recorder and events."""
+
+from __future__ import annotations
+
+import asyncio
+from bisect import bisect_left, bisect_right
+from collections.abc import Callable, Iterable
+from datetime import timedelta
+import logging
+import time
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+
+from .const import (
+    CH_ALIASES,
+    CH_LOGO,
+    CH_NAME,
+    CH_NUMBER,
+    CH_OFFSET,
+    DEFAULT_DAYS_AHEAD,
+    DEFAULT_REMINDER_LEAD,
+    DOMAIN,
+    EVENT_TYPE_FAVORITE,
+    EVENT_TYPE_REMINDER,
+    KEEP_PAST_HOURS,
+    OPT_CHANNEL_SETTINGS,
+    OPT_CHANNEL_SORT,
+    OPT_CHANNELS,
+    OPT_DAYS_AHEAD,
+    OPT_REMINDER_LEAD,
+    OPT_RULES_ADMIN_ONLY,
+    RULE_FAVORITE,
+    RULE_ONCE,
+    RULE_REMINDER,
+    RULE_SERIES,
+    RULE_TYPES,
+    SORT_NAME,
+    SORT_NUMBER,
+    STORAGE_KEY_CACHE,
+    STORAGE_KEY_RULES,
+    STORAGE_VERSION,
+)
+from .models import (
+    Channel,
+    Programme,
+    SourceData,
+    normalize_name,
+    programme_id,
+)
+from .rules import Rule, tvheadend_regex
+from .sources import EpgSource, SourceError, create_source
+from .sources.satip import SatIpSource
+from .sources.tvheadend import TvheadendSource
+
+_LOGGER = logging.getLogger(__name__)
+
+TICK = timedelta(seconds=30)
+DVR_POLL_SECONDS = 60
+DEFAULT_CHANNEL_LIMIT = 40
+UNSELECTED_DAYS = 2
+OVERLAP_TOLERANCE = 120
+
+type TvPlannerConfigEntry = ConfigEntry[TvPlannerHub]
+type Listener = Callable[[set[str]], None]
+
+
+class TvPlannerHub:
+    """Owns all state of the integration."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        """Initialize."""
+        self.hass = hass
+        self.entry = entry
+        self.sources: dict[str, EpgSource] = {}
+        self.rules: dict[str, Rule] = {}
+        self.all_channels: dict[str, Channel] = {}
+        self.channels: list[Channel] = []
+        self.programmes: dict[str, list[Programme]] = {}
+        self._starts: dict[str, list[int]] = {}
+        self.dvr_entries: list[dict[str, Any]] = []
+        self.dvr_error: str | None = None
+        self._dvr_poll = 0.0
+        self._dvr_signature: Any = None
+        self._listeners: set[Listener] = set()
+        self._fired: dict[str, float] = {}
+        self._tasks: set[asyncio.Task[Any]] = set()
+        self._unsub: list[CALLBACK_TYPE] = []
+        self._rules_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY_RULES
+        )
+        self._cache_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY_CACHE, private=True
+        )
+        self._cache: dict[str, Any] = {}
+        self._last_cleanup = 0.0
+        self.event_callback: Callable[[str, dict[str, Any]], None] | None = None
+
+    # ------------------------------------------------------------ set-up
+
+    @property
+    def options(self) -> dict[str, Any]:
+        """Entry options."""
+        return dict(self.entry.options)
+
+    @property
+    def days_ahead(self) -> int:
+        """Days of programme data to keep."""
+        return int(self.options.get(OPT_DAYS_AHEAD, DEFAULT_DAYS_AHEAD))
+
+    @property
+    def reminder_lead(self) -> int:
+        """Minutes before the start a reminder fires."""
+        return int(self.options.get(OPT_REMINDER_LEAD, DEFAULT_REMINDER_LEAD))
+
+    @property
+    def dvr(self) -> TvheadendSource | None:
+        """The Tvheadend source used for recordings, if any."""
+        candidates = [
+            s
+            for s in self.sources.values()
+            if isinstance(s, TvheadendSource) and s.dvr_enabled
+        ]
+        return min(candidates, key=lambda s: s.priority) if candidates else None
+
+    async def async_setup(self) -> None:
+        """Load stored data, create sources and start the schedule."""
+        stored = await self._rules_store.async_load() or {}
+        for raw in stored.get("rules", []):
+            try:
+                rule = Rule.from_dict(raw)
+            except (TypeError, ValueError):
+                continue
+            self.rules[rule.id] = rule
+        self._cache = await self._cache_store.async_load() or {}
+
+        for subentry in self.entry.subentries.values():
+            try:
+                source = create_source(
+                    self.hass,
+                    subentry.subentry_id,
+                    subentry.subentry_type,
+                    subentry.title,
+                    subentry.data,
+                )
+            except SourceError as err:
+                _LOGGER.error("Cannot set up source %s: %s", subentry.title, err)
+                continue
+            if isinstance(source, SatIpSource):
+                source.is_recording = self.dvr_busy
+            cached = self._cache.get(subentry.subentry_id)
+            if cached and cached.get("config") == _fingerprint(subentry.data):
+                try:
+                    source.data = SourceData.from_dict(cached["data"])
+                    source.last_success = source.data.fetched_at
+                except (KeyError, TypeError, ValueError, IndexError):
+                    source.data = None
+                if source.data and cached.get("selection") != self._selection():
+                    # Channel selection changed: load programmes again soon.
+                    source.data.fetched_at = 0
+            self.sources[subentry.subentry_id] = source
+        # Drop caches of removed sources.
+        self._cache = {k: v for k, v in self._cache.items() if k in self.sources}
+        self._trim_all()
+        self.rebuild()
+        self._unsub.append(async_track_time_interval(self.hass, self._tick, TICK))
+
+    @callback
+    def async_start(self) -> None:
+        """Run the first tick (called once Home Assistant is running)."""
+        self._tick()
+
+    async def async_shutdown(self) -> None:
+        """Stop everything."""
+        self._notify("reload")
+        self._listeners.clear()
+        for unsub in self._unsub:
+            unsub()
+        self._unsub.clear()
+        for source in self.sources.values():
+            if isinstance(source, SatIpSource):
+                source.cancel()
+        for task in list(self._tasks):
+            task.cancel()
+        if self._tasks:
+            await asyncio.gather(*self._tasks, return_exceptions=True)
+        for source in self.sources.values():
+            await source.async_shutdown()
+        await self._cache_store.async_save(self._cache)
+
+    # --------------------------------------------------------- listeners
+
+    @callback
+    def async_add_listener(self, listener: Listener) -> CALLBACK_TYPE:
+        """Register for change notifications ("epg", "rules", "dvr", "status")."""
+        self._listeners.add(listener)
+
+        @callback
+        def remove() -> None:
+            self._listeners.discard(listener)
+
+        return remove
+
+    @callback
+    def _notify(self, *what: str) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener(set(what))
+            except Exception:
+                _LOGGER.exception("Error in TV Planner listener")
+
+    def _spawn(self, coro: Any, name: str) -> None:
+        task = self.entry.async_create_background_task(self.hass, coro, name)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    # ----------------------------------------------------------- refresh
+
+    def _window(self) -> tuple[int, int]:
+        now = int(time.time())
+        days = self.days_ahead if self.options.get(OPT_CHANNELS) else UNSELECTED_DAYS
+        return now - KEEP_PAST_HOURS * 3600, now + days * 86400
+
+    def _selection(self) -> str:
+        """Fingerprint of everything that limits what sources keep."""
+        return _fingerprint(
+            {
+                "channels": self.options.get(OPT_CHANNELS) or [],
+                "settings": self.options.get(OPT_CHANNEL_SETTINGS) or {},
+                "days": self.days_ahead,
+            }
+        )
+
+    def wanted_keys(self) -> set[str] | None:
+        """Normalized keys of all selected channels (None = all)."""
+        selected = self.options.get(OPT_CHANNELS) or []
+        if not selected:
+            return None
+        keys = set(selected)
+        settings = self.options.get(OPT_CHANNEL_SETTINGS, {})
+        for key in selected:
+            for alias in settings.get(key, {}).get(CH_ALIASES, []):
+                keys.add(normalize_name(alias))
+            channel = self.all_channels.get(key)
+            if channel:
+                for source_id, ref in channel.members:
+                    source = self.sources.get(source_id)
+                    if source and source.data and ref in source.data.channels:
+                        keys.update(source.data.channels[ref].match_keys())
+        return keys
+
+    @callback
+    def _tick(self, _now: Any = None) -> None:
+        now = time.time()
+        for source in self.sources.values():
+            if source.is_due(now):
+                self._spawn(
+                    self._async_refresh_source(source),
+                    f"tv_planner refresh {source.title}",
+                )
+        dvr = self.dvr
+        if dvr is not None and now - self._dvr_poll >= DVR_POLL_SECONDS:
+            self._dvr_poll = now
+            self._spawn(self._async_poll_dvr(dvr), "tv_planner dvr poll")
+        self._check_events(now)
+        if now - self._last_cleanup >= 3600:
+            self._last_cleanup = now
+            self._cleanup(now)
+
+    async def async_refresh(self, source_id: str | None = None) -> None:
+        """Refresh now (all sources or one)."""
+        jobs = []
+        for source in self.sources.values():
+            if source_id and source.id != source_id:
+                continue
+            if source.busy:
+                continue
+            if isinstance(source, SatIpSource) and not source.scan_enabled:
+                continue
+            jobs.append(self._async_refresh_source(source))
+        await asyncio.gather(*jobs)
+        dvr = self.dvr
+        if dvr is not None:
+            await self._async_poll_dvr(dvr)
+
+    async def _async_refresh_source(self, source: EpgSource) -> None:
+        if source.busy:
+            return
+        source.busy = True
+        source.last_attempt = time.time()
+        self._notify("status")
+        earliest, latest = self._window()
+        try:
+            data = await source.async_fetch(earliest, latest, self.wanted_keys())
+        except SourceError as err:
+            if source.last_error != str(err):
+                _LOGGER.warning("Update of %s failed: %s", source.title, err)
+            source.last_error = str(err)
+        except Exception as err:
+            _LOGGER.exception("Unexpected error updating %s", source.title)
+            source.last_error = f"Unexpected error: {type(err).__name__}"
+        else:
+            data.trim(earliest, latest)
+            source.data = data
+            source.last_success = time.time()
+            source.last_error = None
+            subentry = self.entry.subentries.get(source.id)
+            self._cache[source.id] = {
+                "config": _fingerprint(subentry.data if subentry else {}),
+                "selection": self._selection(),
+                "data": data.as_dict(),
+            }
+            self._cache_store.async_delay_save(lambda: self._cache, 60)
+            self.rebuild()
+            self._notify("epg")
+        finally:
+            source.busy = False
+            self._notify("status")
+
+    def _trim_all(self) -> None:
+        earliest, latest = self._window()
+        for source in self.sources.values():
+            if source.data:
+                source.data.trim(earliest, latest)
+
+    @callback
+    def _cleanup(self, now: float) -> None:
+        self._trim_all()
+        self.rebuild()
+        expired = [r.id for r in self.rules.values() if r.expired(now)]
+        for rule_id in expired:
+            self.rules.pop(rule_id, None)
+        if expired:
+            self._save_rules()
+            self._notify("rules")
+        self._fired = {k: v for k, v in self._fired.items() if v > now - 86400}
+        self._notify("epg")
+
+    # ----------------------------------------------------------- channels
+
+    @callback
+    def rebuild(self) -> None:
+        """Merge all sources into channels and programmes."""
+        settings: dict[str, dict[str, Any]] = self.options.get(OPT_CHANNEL_SETTINGS, {})
+        aliases: dict[str, str] = {}
+        for key, item in settings.items():
+            for alias in item.get(CH_ALIASES, []):
+                aliases.setdefault(normalize_name(alias), key)
+
+        canon: dict[str, Channel] = {}
+        exact_name: set[str] = set()
+        for source in sorted(self.sources.values(), key=lambda s: s.priority):
+            if not source.data:
+                continue
+            for item in source.data.channels.values():
+                keys = item.match_keys()
+                if not keys:
+                    continue
+                target = next((aliases[k] for k in keys if k in aliases), None)
+                if target is None:
+                    target = next((k for k in keys if k in canon), keys[0])
+                channel = canon.get(target)
+                if channel is None:
+                    channel = canon[target] = Channel(key=target, name=item.name)
+                if target not in exact_name and keys[0] == target:
+                    channel.name = item.name
+                    exact_name.add(target)
+                channel.logo = channel.logo or item.logo
+                channel.number = channel.number or item.number
+                channel.members.append((source.id, item.ref))
+
+        for key, channel in canon.items():
+            item = settings.get(key, {})
+            channel.name = item.get(CH_NAME) or channel.name
+            channel.logo = item.get(CH_LOGO) or channel.logo
+            channel.number = str(item.get(CH_NUMBER) or channel.number or "") or None
+            channel.offset = int(item.get(CH_OFFSET) or 0)
+        self.all_channels = canon
+
+        selected_keys = self.options.get(OPT_CHANNELS) or []
+        if selected_keys:
+            channels = [canon[k] for k in selected_keys if k in canon]
+        else:
+            channels = list(canon.values())[:DEFAULT_CHANNEL_LIMIT]
+        sort = self.options.get(OPT_CHANNEL_SORT)
+        if sort == SORT_NUMBER:
+            channels.sort(key=_number_key)
+        elif sort == SORT_NAME:
+            channels.sort(key=lambda c: c.name.casefold())
+        self.channels = channels
+
+        priority = {s.id: s.priority for s in self.sources.values()}
+        programmes: dict[str, list[Programme]] = {}
+        for channel in self.channels:
+            merged: list[Programme] = []
+            for source_id, ref in sorted(
+                channel.members, key=lambda m: priority.get(m[0], 99)
+            ):
+                source = self.sources.get(source_id)
+                if not source or not source.data:
+                    continue
+                items = source.data.programmes.get(ref)
+                if items:
+                    merged = _fill_gaps(merged, items) if merged else list(items)
+            if channel.offset:
+                merged = [p.shifted(channel.offset) for p in merged]
+            programmes[channel.key] = merged
+        self.programmes = programmes
+        self._starts = {k: [p.start for p in v] for k, v in programmes.items()}
+
+    def channel(self, key: str) -> Channel | None:
+        """Return a channel by key (selected or not)."""
+        return self.all_channels.get(key)
+
+    def find_channel(self, value: str | None) -> Channel | None:
+        """Find a channel by key, name or alias."""
+        if not value:
+            return None
+        if value in self.all_channels:
+            return self.all_channels[value]
+        key = normalize_name(value)
+        if key in self.all_channels:
+            return self.all_channels[key]
+        for channel in self.all_channels.values():
+            if channel.name.lower() == value.lower():
+                return channel
+        return None
+
+    def tvh_uuid(self, key: str | None) -> str | None:
+        """Tvheadend channel uuid of a channel (for the recorder)."""
+        dvr = self.dvr
+        if dvr is None or not key or key not in self.all_channels:
+            return None
+        for source_id, ref in self.all_channels[key].members:
+            if source_id == dvr.id:
+                return ref
+        return None
+
+    # -------------------------------------------------------- programmes
+
+    def programmes_between(self, key: str, start: int, end: int) -> list[Programme]:
+        """Programmes of a channel overlapping [start, end)."""
+        items = self.programmes.get(key, [])
+        starts = self._starts.get(key, [])
+        lo = max(bisect_left(starts, start) - 1, 0)
+        hi = bisect_left(starts, end)
+        return [p for p in items[lo:hi] if p.stop > start]
+
+    def programme(self, key: str, start: int) -> Programme | None:
+        """Return the programme starting at ``start`` on a channel."""
+        starts = self._starts.get(key, [])
+        index = bisect_left(starts, start)
+        if index < len(starts) and starts[index] == start:
+            return self.programmes[key][index]
+        return None
+
+    def programme_at(self, key: str, when: int) -> Programme | None:
+        """Return the programme running at ``when``."""
+        starts = self._starts.get(key, [])
+        index = bisect_right(starts, when) - 1
+        if index >= 0:
+            item = self.programmes[key][index]
+            if item.stop > when:
+                return item
+        return None
+
+    def search(self, query: str, limit: int = 50) -> list[tuple[str, Programme]]:
+        """Find upcoming programmes by title/subtitle."""
+        needle = query.casefold().strip()
+        now = int(time.time())
+        found: list[tuple[str, Programme]] = []
+        if not needle:
+            return found
+        for channel in self.channels:
+            for item in self.programmes_between(channel.key, now, now + 30 * 86400):
+                text = f"{item.title} {item.subtitle or ''}".casefold()
+                if needle in text:
+                    found.append((channel.key, item))
+        found.sort(key=lambda f: f[1].start)
+        return found[:limit]
+
+    # ------------------------------------------------------------- flags
+
+    def flags(self, key: str, item: Programme) -> dict[str, Any]:
+        """Favorite/recording/reminder state of a programme."""
+        out: dict[str, Any] = {}
+        for rule in self.rules.values():
+            if (
+                rule.error
+                and rule.type in (RULE_SERIES, RULE_ONCE)
+                and not rule.dvr_uuid
+            ):
+                continue
+            if not rule.matches(key, item.start, item.title):
+                continue
+            if rule.type == RULE_FAVORITE:
+                out.setdefault("fav", rule.id)
+            elif rule.type == RULE_SERIES:
+                out.setdefault("series", rule.id)
+            elif rule.type == RULE_ONCE:
+                out.setdefault("once", rule.id)
+            elif rule.type == RULE_REMINDER:
+                out.setdefault("rem", rule.id)
+        entry = self.dvr_entry_for(key, item)
+        if entry is not None:
+            out["rec"] = entry["status"]
+            out["dvr"] = entry["uuid"]
+        return out
+
+    def dvr_entry_for(self, key: str, item: Programme) -> dict[str, Any] | None:
+        """Tvheadend timer covering most of a programme."""
+        length = max(item.stop - item.start, 1)
+        for entry in self.dvr_entries:
+            if entry.get("key") != key:
+                continue
+            overlap = min(entry["stop"], item.stop) - max(entry["start"], item.start)
+            if overlap >= length * 0.5:
+                return entry
+        return None
+
+    def dvr_busy(self, start: float, end: float) -> bool:
+        """True if Tvheadend records (or will record) between start and end."""
+        return any(
+            e["status"] == "recording" or (e["start"] < end and e["stop"] > start)
+            for e in self.dvr_entries
+        )
+
+    # ------------------------------------------------------------- rules
+
+    def can_edit_rules(self, is_admin: bool) -> bool:
+        """Return True if a user may change favorites/recordings."""
+        return is_admin or not self.options.get(OPT_RULES_ADMIN_ONLY, False)
+
+    async def async_check_user(self, user_id: str | None) -> None:
+        """Raise Unauthorized if the user may not change rules."""
+        if user_id is None or not self.options.get(OPT_RULES_ADMIN_ONLY, False):
+            return
+        user = await self.hass.auth.async_get_user(user_id)
+        if user is None or not user.is_admin:
+            raise Unauthorized()
+
+    def _save_rules(self) -> None:
+        self._rules_store.async_delay_save(
+            lambda: {"rules": [r.as_dict() for r in self.rules.values()]}, 1
+        )
+
+    def find_rule(
+        self,
+        rule_type: str,
+        title: str,
+        channel: str | None = None,
+        start: int | None = None,
+    ) -> Rule | None:
+        """Return an equal rule if one exists."""
+        title = " ".join(title.split()).lower()
+        for rule in self.rules.values():
+            if (
+                rule.type == rule_type
+                and rule.title.lower() == title
+                and rule.channel == channel
+                and (rule.start == start or rule.is_pattern)
+            ):
+                return rule
+        return None
+
+    async def async_add_rule(
+        self,
+        rule_type: str,
+        title: str | None = None,
+        channel: str | None = None,
+        start: int | None = None,
+    ) -> Rule:
+        """Add a rule; for recordings also create the timer on Tvheadend."""
+        if rule_type not in RULE_TYPES:
+            raise HomeAssistantError(f"Unknown rule type {rule_type}")
+        item: Programme | None = None
+        if channel and channel not in self.all_channels:
+            found = self.find_channel(channel)
+            if found is None:
+                raise HomeAssistantError(f"Unknown channel {channel}")
+            channel = found.key
+        if rule_type in (RULE_ONCE, RULE_REMINDER):
+            if not channel or start is None:
+                raise HomeAssistantError("Channel and start time are required")
+            item = self.programme(channel, start) or self.programme_at(channel, start)
+            if item is None:
+                raise HomeAssistantError("No programme found at that time")
+            start = item.start
+            title = title or item.title
+        if not title or not title.strip("* "):
+            raise HomeAssistantError("A title is required")
+        if rule_type in (RULE_SERIES, RULE_ONCE) and self.dvr is None:
+            raise HomeAssistantError("No Tvheadend server with recordings configured")
+
+        if existing := self.find_rule(rule_type, title, channel, start):
+            return existing
+        rule = Rule(
+            type=rule_type,
+            title=title,
+            channel=channel,
+            start=start,
+            stop=item.stop if item else None,
+        )
+        if rule_type in (RULE_SERIES, RULE_ONCE):
+            await self._async_create_timer(rule, item)
+        self.rules[rule.id] = rule
+        self._save_rules()
+        self._notify("rules")
+        if rule_type in (RULE_SERIES, RULE_ONCE):
+            self._dvr_poll = 0
+            dvr = self.dvr
+            if dvr is not None:
+                self._spawn(self._async_poll_dvr(dvr), "tv_planner dvr poll")
+        return rule
+
+    async def _async_create_timer(self, rule: Rule, item: Programme | None) -> None:
+        dvr = self.dvr
+        assert dvr is not None
+        rule.dvr_source = dvr.id
+        try:
+            if rule.type == RULE_SERIES:
+                rule.dvr_uuid = await dvr.async_create_autorec(
+                    tvheadend_regex(rule.title), self.tvh_uuid(rule.channel), rule.id
+                )
+            else:
+                assert item is not None and rule.channel is not None
+                event_id = item.event_id or self._tvh_event_id(rule.channel, item)
+                if event_id:
+                    rule.dvr_uuid = await dvr.async_create_by_event(event_id, rule.id)
+                else:
+                    uuid = self.tvh_uuid(rule.channel)
+                    if uuid is None:
+                        raise HomeAssistantError(
+                            "This channel is not available on the Tvheadend server"
+                        )
+                    rule.dvr_uuid = await dvr.async_create_timer(
+                        uuid, item.start, item.stop, item.title, rule.id
+                    )
+        except SourceError as err:
+            raise HomeAssistantError(f"Tvheadend: {err}") from err
+        rule.error = None
+
+    def _tvh_event_id(self, key: str, item: Programme) -> int | None:
+        """Look up the Tvheadend EPG event for a programme from another source."""
+        dvr = self.dvr
+        uuid = self.tvh_uuid(key)
+        if dvr is None or uuid is None or dvr.data is None:
+            return None
+        for candidate in dvr.data.programmes.get(uuid, []):
+            if (
+                candidate.event_id
+                and abs(candidate.start - item.start) <= 15 * 60
+                and candidate.title.lower() == item.title.lower()
+            ):
+                return candidate.event_id
+        return None
+
+    async def async_remove_rule(self, rule_id: str) -> None:
+        """Remove a rule and its timer on Tvheadend."""
+        rule = self.rules.get(rule_id)
+        if rule is None:
+            raise HomeAssistantError("Unknown rule")
+        if rule.dvr_uuid:
+            source = self.sources.get(rule.dvr_source or "")
+            if isinstance(source, TvheadendSource):
+                try:
+                    recording = any(
+                        e["uuid"] == rule.dvr_uuid and e["status"] == "recording"
+                        for e in self.dvr_entries
+                    )
+                    if recording:
+                        await source.async_stop(rule.dvr_uuid)
+                    else:
+                        await source.async_delete(rule.dvr_uuid)
+                except SourceError as err:
+                    raise HomeAssistantError(f"Tvheadend: {err}") from err
+        self.rules.pop(rule_id, None)
+        self._save_rules()
+        self._notify("rules")
+        self._dvr_poll = 0
+
+    async def async_remove_timer(self, uuid: str) -> None:
+        """Remove a Tvheadend timer that has no rule (e.g. made elsewhere)."""
+        dvr = self.dvr
+        if dvr is None:
+            raise HomeAssistantError("No recorder configured")
+        try:
+            await dvr.async_delete(uuid)
+        except SourceError as err:
+            raise HomeAssistantError(f"Tvheadend: {err}") from err
+        await self._async_poll_dvr(dvr)
+
+    # --------------------------------------------------------------- DVR
+
+    async def _async_poll_dvr(self, dvr: TvheadendSource) -> None:
+        try:
+            entries = await dvr.async_upcoming()
+        except SourceError as err:
+            if self.dvr_error != str(err):
+                _LOGGER.debug("Cannot read recordings: %s", err)
+                self.dvr_error = str(err)
+                self._notify("dvr")
+            return
+        self.dvr_error = None
+        by_uuid: dict[str, str] = {}
+        for key, channel in self.all_channels.items():
+            for source_id, ref in channel.members:
+                if source_id == dvr.id:
+                    by_uuid[ref] = key
+        for entry in entries:
+            entry["key"] = by_uuid.get(entry.get("channel") or "")
+            entry["rule"] = _rule_from_comment(entry.get("comment", ""), dvr.tag)
+        signature = [
+            (e["uuid"], e["status"], e["start"], e["stop"], e["key"]) for e in entries
+        ]
+        if signature != self._dvr_signature:
+            self._dvr_signature = signature
+            self.dvr_entries = entries
+            self._notify("dvr")
+        await self._async_retry_rules(dvr)
+
+    async def _async_retry_rules(self, dvr: TvheadendSource) -> None:
+        """Create timers that failed earlier (e.g. Tvheadend was offline)."""
+        changed = False
+        for rule in list(self.rules.values()):
+            if rule.type not in (RULE_SERIES, RULE_ONCE) or rule.dvr_uuid:
+                continue
+            item = None
+            if rule.type == RULE_ONCE and rule.channel and rule.start:
+                item = self.programme(rule.channel, rule.start)
+                if item is None:
+                    continue
+            try:
+                await self._async_create_timer(rule, item)
+            except HomeAssistantError as err:
+                rule.error = str(err)
+            changed = True
+        if changed:
+            self._save_rules()
+            self._notify("rules")
+
+    # ------------------------------------------------------------ events
+
+    @callback
+    def _check_events(self, now: float) -> None:
+        """Fire reminder and favorite events shortly before the start."""
+        if self.event_callback is None:
+            return
+        lead = self.reminder_lead * 60
+        horizon = int(now) + lead
+        favorites = [r for r in self.rules.values() if r.type == RULE_FAVORITE]
+        for rule in self.rules.values():
+            if rule.type != RULE_REMINDER or rule.start is None or not rule.channel:
+                continue
+            fire_id = f"rem:{rule.id}"
+            if (
+                fire_id in self._fired
+                or not rule.start - lead <= now < rule.start + 300
+            ):
+                continue
+            self._fired[fire_id] = now
+            item = self.programme(rule.channel, rule.start)
+            self._fire(EVENT_TYPE_REMINDER, rule.channel, item, rule)
+        if not favorites:
+            return
+        for channel in self.channels:
+            for item in self.programmes_between(channel.key, int(now), horizon + 1):
+                if not now <= item.start <= horizon:
+                    continue
+                fire_id = f"fav:{programme_id(channel.key, item.start)}"
+                if fire_id in self._fired:
+                    continue
+                rule = next(
+                    (
+                        r
+                        for r in favorites
+                        if r.matches(channel.key, item.start, item.title)
+                    ),
+                    None,
+                )
+                if rule is not None:
+                    self._fired[fire_id] = now
+                    self._fire(EVENT_TYPE_FAVORITE, channel.key, item, rule)
+
+    def _fire(
+        self, event_type: str, key: str, item: Programme | None, rule: Rule
+    ) -> None:
+        channel = self.all_channels.get(key)
+        data: dict[str, Any] = {
+            "title": item.title if item else rule.title,
+            "subtitle": item.subtitle if item else None,
+            "channel": channel.name if channel else key,
+            "channel_key": key,
+            "channel_number": channel.number if channel else None,
+            "start": item.start if item else rule.start,
+            "stop": item.stop if item else rule.stop,
+            "programme_id": programme_id(key, item.start if item else rule.start or 0),
+            "rule_id": rule.id,
+        }
+        assert self.event_callback is not None
+        self.event_callback(event_type, data)
+
+    # ------------------------------------------------------------ status
+
+    def status(self) -> dict[str, Any]:
+        """Overall status for the status sensor and diagnostics."""
+        return {
+            "channels": len(self.channels),
+            "programmes": sum(len(v) for v in self.programmes.values()),
+            "sources": {s.title: s.status() for s in self.sources.values()},
+            "dvr_error": self.dvr_error,
+        }
+
+
+def _fill_gaps(base: list[Programme], extra: Iterable[Programme]) -> list[Programme]:
+    """Add programmes of a lower-priority source where ``base`` has gaps."""
+    merged = list(base)
+    starts = [p.start for p in merged]
+    for item in extra:
+        index = bisect_left(starts, item.start)
+        before = merged[index - 1] if index > 0 else None
+        after = merged[index] if index < len(merged) else None
+        if before and before.stop - OVERLAP_TOLERANCE > item.start:
+            continue
+        if after and after.start + OVERLAP_TOLERANCE < item.stop:
+            continue
+        merged.insert(index, item)
+        starts.insert(index, item.start)
+    return merged
+
+
+def _number_key(channel: Channel) -> tuple[int, float, str]:
+    """Sort by channel number, channels without one last."""
+    try:
+        return (0, float(channel.number or ""), channel.name.casefold())
+    except ValueError:
+        return (1, 0.0, channel.name.casefold())
+
+
+def _rule_from_comment(comment: str, tag: str) -> str | None:
+    prefix = f"{tag}:"
+    if comment.startswith(prefix):
+        return comment[len(prefix) :].strip() or None
+    return None
+
+
+def _fingerprint(data: Any) -> str:
+    """Identify the configuration a cache was made with."""
+    import hashlib
+    import json
+
+    return hashlib.sha1(
+        json.dumps(dict(data), sort_keys=True, default=str).encode(),
+        usedforsecurity=False,
+    ).hexdigest()
+
+
+__all__ = ["DOMAIN", "TvPlannerConfigEntry", "TvPlannerHub"]

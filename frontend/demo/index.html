@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>TV Planner cards – demo</title>
+    <style>
+      html { color-scheme: dark; }
+      body {
+        margin: 0; padding: 24px; background: #111318; color: #e1e1e1;
+        font-family: Roboto, "Segoe UI", sans-serif;
+        --primary-text-color: #e1e1e1; --secondary-text-color: #9a9ca3;
+        --card-background-color: #1c1d21; --ha-card-background: #1c1d21;
+        --divider-color: rgba(255,255,255,0.08); --primary-color: #03a9f4;
+      }
+      .grid { display: grid; grid-template-columns: 440px 440px; gap: 20px; align-items: start; }
+      .wide { grid-column: 1 / -1; }
+      ha-card { display: block; background: var(--ha-card-background); border-radius: 16px; border: 1px solid #2a2c31; }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <div id="now"></div>
+      <div id="foryou"></div>
+      <div id="next"></div>
+      <div></div>
+      <div id="epg" class="wide"></div>
+    </div>
+    <script type="module">
+      import "../../custom_components/tv_planner/frontend/tv-planner-cards.js";
+      import { createMockHass } from "./mock-hass.js";
+      customElements.define("ha-card", class extends HTMLElement {});
+      const hass = createMockHass();
+      const add = (id, config) => {
+        const card = document.createElement(config.type.replace("custom:", ""));
+        card.setConfig(config);
+        card.hass = hass;
+        document.getElementById(id).appendChild(card);
+      };
+      add("now", { type: "custom:tv-planner-now-card", max_items: 5, media_player: "media_player.tv" });
+      add("foryou", { type: "custom:tv-planner-now-card", mode: "for_you", twitch: { show: true, todo: "todo.demo_streamers", max: 3 } });
+      add("next", { type: "custom:tv-planner-next-card", max_items: 6 });
+      add("epg", { type: "custom:tv-planner-epg-card", channels: ["daserste","zdf","rtl","sat1","prosieben","vox","kabeleins","arte","3sat","zdfneo"], media_player: "media_player.tv" });
+      window.hass = hass;
+    </script>
+  </body>
+</html>

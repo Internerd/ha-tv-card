@@ -1,0 +1,393 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TV Planner",
+        "description": "Nach der Einrichtung auf der Integrationsseite über die +-Schaltflächen Quellen hinzufügen (XMLTV, M3U, Tvheadend, SAT>IP) und dann unter Konfigurieren die Sender auswählen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet. Weitere Quellen auf der Integrationsseite hinzufügen."
+    }
+  },
+  "config_subentries": {
+    "xmltv": {
+      "entry_type": "XMLTV-Quelle",
+      "initiate_flow": {
+        "user": "XMLTV-Quelle hinzufügen",
+        "reconfigure": "XMLTV-Quelle bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "XMLTV-Quelle",
+          "description": "Eine oder mehrere XMLTV-Dateien (auch .gz/.xz). Sie werden der Reihe nach versucht: Liefert die erste nichts oder nur Platzhalter, wird die nächste genommen. Dateien im Konfigurationsordner können als Pfad angegeben werden.",
+          "data": {
+            "name": "Name",
+            "urls": "Adressen (in Reihenfolge)",
+            "placeholder_titles": "Diese Titel ignorieren",
+            "refresh_hours": "Aktualisieren alle",
+            "priority": "Priorität (kleiner gewinnt)"
+          },
+          "data_description": {
+            "placeholder_titles": "Einträge, die manche Anbieter verwenden, wenn sie keine Daten haben.",
+            "priority": "Beschreiben mehrere Quellen denselben Sender, gewinnen die Programmdaten der Quelle mit der kleinsten Zahl; die anderen füllen Lücken."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Keine Verbindung oder keine verwertbaren Daten. Bitte Adresse prüfen.",
+        "invalid_auth": "Benutzername oder Passwort ist falsch.",
+        "invalid_transponders": "Mindestens eine Transponder-Zeile ist ungültig.",
+        "required": "Pflichtfeld",
+        "unknown": "Unerwarteter Fehler, siehe Protokoll."
+      },
+      "abort": {
+        "reconfigure_successful": "Quelle aktualisiert."
+      }
+    },
+    "m3u": {
+      "entry_type": "M3U-Playlist",
+      "initiate_flow": {
+        "user": "M3U-Playlist hinzufügen",
+        "reconfigure": "M3U-Playlist bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "M3U-Playlist",
+          "description": "Senderliste, Logos und Nummern aus einer M3U-Playlist. Programmdaten kommen aus dem in der Playlist angegebenen Guide (url-tvg) und/oder zusätzlichen XMLTV-Adressen.",
+          "data": {
+            "name": "Name",
+            "url": "Playlist-Adresse",
+            "use_playlist_epg": "Guide der Playlist verwenden",
+            "extra_epg_urls": "Zusätzliche XMLTV-Adressen",
+            "placeholder_titles": "Diese Titel ignorieren",
+            "refresh_hours": "Aktualisieren alle",
+            "priority": "Priorität (kleiner gewinnt)"
+          },
+          "data_description": {
+            "priority": "Beschreiben mehrere Quellen denselben Sender, gewinnen die Programmdaten der Quelle mit der kleinsten Zahl; die anderen füllen Lücken."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Keine Verbindung oder keine verwertbaren Daten. Bitte Adresse prüfen.",
+        "invalid_auth": "Benutzername oder Passwort ist falsch.",
+        "invalid_transponders": "Mindestens eine Transponder-Zeile ist ungültig.",
+        "required": "Pflichtfeld",
+        "unknown": "Unerwarteter Fehler, siehe Protokoll."
+      },
+      "abort": {
+        "reconfigure_successful": "Quelle aktualisiert."
+      }
+    },
+    "tvheadend": {
+      "entry_type": "Tvheadend-Server",
+      "initiate_flow": {
+        "user": "Tvheadend-Server hinzufügen",
+        "reconfigure": "Tvheadend-Server bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Tvheadend-Server",
+          "description": "Sender, Programmdaten und Aufnahmen von Tvheadend. Am besten einen eigenen Tvheadend-Benutzer mit den nötigen Rechten anlegen (Weboberfläche, EPG; Rekorder für Aufnahmen).",
+          "data": {
+            "name": "Name",
+            "host": "Adresse (Host oder URL, Standard-Port 9981)",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "verify_ssl": "SSL-Zertifikat prüfen",
+            "use_epg": "Programmdaten dieses Servers verwenden",
+            "use_dvr": "Aufnahmen auf diesem Server verwalten",
+            "refresh_hours": "Aktualisieren alle",
+            "priority": "Priorität (kleiner gewinnt)"
+          },
+          "data_description": {
+            "password": "Leer lassen, um das gespeicherte Passwort zu behalten.",
+            "priority": "Beschreiben mehrere Quellen denselben Sender, gewinnen die Programmdaten der Quelle mit der kleinsten Zahl; die anderen füllen Lücken."
+          }
+        },
+        "dvr": {
+          "title": "Aufnahmen",
+          "description": "Aufnahmen, die über die Karten angelegt werden, bekommen diese Kennung im Kommentar, damit sie wiedergefunden werden.",
+          "data": {
+            "dvr_profile": "Aufnahmeprofil",
+            "comment_tag": "Kennung"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Keine Verbindung oder keine verwertbaren Daten. Bitte Adresse prüfen.",
+        "invalid_auth": "Benutzername oder Passwort ist falsch.",
+        "invalid_transponders": "Mindestens eine Transponder-Zeile ist ungültig.",
+        "required": "Pflichtfeld",
+        "unknown": "Unerwarteter Fehler, siehe Protokoll."
+      },
+      "abort": {
+        "reconfigure_successful": "Quelle aktualisiert."
+      }
+    },
+    "satip": {
+      "entry_type": "SAT>IP-Server",
+      "initiate_flow": {
+        "user": "SAT>IP-Server hinzufügen",
+        "reconfigure": "SAT>IP-Server bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "SAT>IP-Server",
+          "description": "Liest die von den Sendern ausgestrahlten Programmdaten direkt vom SAT>IP-Server. Wichtig: Während eines Scans ist ein Tuner des Servers belegt. Nutzt ein anderes Programm (z. B. Tvheadend) dieselben Tuner, ein ruhiges Zeitfenster wählen und 'Nicht während Aufnahmen' eingeschaltet lassen oder den Scan über seinen Schalter pausieren.",
+          "data": {
+            "name": "Name",
+            "host": "Server",
+            "port": "RTSP-Port",
+            "transport": "Übertragung",
+            "transponders": "Transponder",
+            "dwell_seconds": "Max. Zeit pro Transponder",
+            "scan_window_start": "Scan-Zeitfenster von",
+            "scan_window_end": "Scan-Zeitfenster bis",
+            "refresh_hours": "Aktualisieren alle",
+            "skip_while_recording": "Nicht während Aufnahmen",
+            "priority": "Priorität (kleiner gewinnt)"
+          },
+          "data_description": {
+            "transponders": "Eine Zeile je Transponder: Frequenz,Polarisation,System,Symbolrate (z. B. 11494,h,dvbs2,22000) oder eine SAT>IP-Abfrage für Kabel/Antenne (z. B. freq=474&msys=dvbt2&bw=8). Zeilen mit # werden ignoriert.",
+            "scan_window_start": "Gleicher Wert für Beginn und Ende bedeutet: jederzeit.",
+            "skip_while_recording": "Benötigt eine Tvheadend-Quelle mit Aufnahmen.",
+            "priority": "Beschreiben mehrere Quellen denselben Sender, gewinnen die Programmdaten der Quelle mit der kleinsten Zahl; die anderen füllen Lücken."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Keine Verbindung oder keine verwertbaren Daten. Bitte Adresse prüfen.",
+        "invalid_auth": "Benutzername oder Passwort ist falsch.",
+        "invalid_transponders": "Mindestens eine Transponder-Zeile ist ungültig.",
+        "required": "Pflichtfeld",
+        "unknown": "Unerwarteter Fehler, siehe Protokoll."
+      },
+      "abort": {
+        "reconfigure_successful": "Quelle aktualisiert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TV Planner",
+        "menu_options": {
+          "channels": "Sender auswählen und sortieren",
+          "channel": "Einen Sender bearbeiten",
+          "general": "Allgemeine Einstellungen"
+        }
+      },
+      "channels": {
+        "title": "Sender",
+        "description": "Aus allen Quellen sind {count} Sender verfügbar. Die anzuzeigenden auswählen. Ohne Auswahl werden die ersten 40 gezeigt. Jede Karte kann zusätzlich eine eigene Auswahl und Reihenfolge zeigen.",
+        "data": {
+          "channels": "Sender",
+          "channel_sort": "Reihenfolge"
+        }
+      },
+      "channel": {
+        "title": "Sender bearbeiten",
+        "data": {
+          "channel": "Sender"
+        }
+      },
+      "channel_edit": {
+        "title": "Sender {channel}",
+        "description": "Interner Schlüssel: {key}",
+        "data": {
+          "name": "Anzeigename",
+          "aliases": "Auch bekannt als",
+          "offset": "Zeitversatz",
+          "number": "Programmplatz am TV",
+          "logo": "Logo-Adresse"
+        },
+        "data_description": {
+          "aliases": "Namen, unter denen andere Quellen diesen Sender führen; sie werden mit ihm zusammengeführt.",
+          "offset": "Verschiebt alle Sendezeiten dieses Senders, für Guides mit falschen Zeiten.",
+          "number": "Wird von 'Am TV einschalten' in den Karten verwendet."
+        }
+      },
+      "general": {
+        "title": "Allgemeine Einstellungen",
+        "data": {
+          "days_ahead": "Tage Programmvorschau",
+          "reminder_lead": "Vorlaufzeit für Erinnerungen",
+          "rules_admin_only": "Nur Administratoren dürfen Favoriten und Aufnahmen ändern"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Die Integration ist nicht geladen.",
+      "no_channels": "Noch keine Sender. Eine Quelle hinzufügen und die erste Aktualisierung abwarten."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "recording": {
+        "name": "Aufnahme läuft"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Aktualisieren"
+      }
+    },
+    "calendar": {
+      "recordings": {
+        "name": "Aufnahmen"
+      },
+      "favorites": {
+        "name": "Favoriten"
+      }
+    },
+    "event": {
+      "programme": {
+        "name": "Sendung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "reminder": "Erinnerung",
+              "favorite_starting": "Favorit beginnt"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Programmdaten",
+        "state": {
+          "ok": "OK",
+          "updating": "Wird aktualisiert",
+          "partial": "Teilweise fehlgeschlagen",
+          "error": "Fehler",
+          "no_sources": "Keine Quellen"
+        }
+      },
+      "next_recording": {
+        "name": "Nächste Aufnahme"
+      },
+      "last_update": {
+        "name": "Letzte Aktualisierung"
+      }
+    },
+    "switch": {
+      "scan_enabled": {
+        "name": "EPG-Scan"
+      }
+    },
+    "todo": {
+      "favorites": {
+        "name": "Favoriten"
+      },
+      "series": {
+        "name": "Serienaufnahmen"
+      }
+    }
+  },
+  "selector": {
+    "channel_sort": {
+      "options": {
+        "selection": "Wie ausgewählt",
+        "number": "Nach Programmplatz",
+        "name": "Alphabetisch"
+      }
+    },
+    "transport": {
+      "options": {
+        "udp": "RTP über UDP (Standard)",
+        "tcp": "RTP über RTSP/TCP"
+      }
+    },
+    "rule_type": {
+      "options": {
+        "favorite": "Favorit",
+        "series": "Serienaufnahme",
+        "once": "Einzelaufnahme",
+        "reminder": "Erinnerung"
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Programmdaten aktualisieren",
+      "description": "Lädt alle Quellen neu."
+    },
+    "add_rule": {
+      "name": "Favorit oder Aufnahme hinzufügen",
+      "description": "Fügt einen Favoriten, eine Serien- oder Einzelaufnahme oder eine Erinnerung hinzu.",
+      "fields": {
+        "type": {
+          "name": "Art",
+          "description": "Was hinzugefügt wird."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Titel; * ist ein Platzhalter (Tatort* = beginnt mit Tatort)."
+        },
+        "channel": {
+          "name": "Sender",
+          "description": "Sendername; leer bedeutet alle Sender (nicht bei Einzelaufnahmen/Erinnerungen)."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Beginn der Sendung (Einzelaufnahmen und Erinnerungen)."
+        }
+      }
+    },
+    "remove_rule": {
+      "name": "Favorit oder Aufnahme entfernen",
+      "description": "Entfernt eine Regel per ID oder per Art und Titel.",
+      "fields": {
+        "rule_id": {
+          "name": "Regel-ID",
+          "description": "ID der Regel."
+        },
+        "type": {
+          "name": "Art",
+          "description": "Art der Regel."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Regel."
+        }
+      }
+    },
+    "get_programmes": {
+      "name": "Sendungen abrufen",
+      "description": "Liefert Sendungen der gewählten Sender und Zeitspanne.",
+      "fields": {
+        "channels": {
+          "name": "Sender",
+          "description": "Sendernamen; leer bedeutet alle."
+        },
+        "start": {
+          "name": "Von",
+          "description": "Standard: jetzt."
+        },
+        "end": {
+          "name": "Bis",
+          "description": "Standard: 6 Stunden nach Beginn."
+        },
+        "query": {
+          "name": "Suche",
+          "description": "Text in Titel oder Untertitel."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Maximale Anzahl Ergebnisse."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "TV Planner ist nicht eingerichtet."
+    },
+    "rule_not_found": {
+      "message": "Keine passende Regel gefunden."
+    }
+  }
+}

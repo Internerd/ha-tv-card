@@ -1,0 +1,393 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TV Planner",
+        "description": "After setup, add sources (XMLTV, M3U, Tvheadend, SAT>IP) with the + buttons on the integration page, then choose channels under Configure."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured. Add more sources on the integration page."
+    }
+  },
+  "config_subentries": {
+    "xmltv": {
+      "entry_type": "XMLTV source",
+      "initiate_flow": {
+        "user": "Add XMLTV source",
+        "reconfigure": "Edit XMLTV source"
+      },
+      "step": {
+        "user": {
+          "title": "XMLTV source",
+          "description": "One or more XMLTV files (also .gz/.xz). They are tried in order: if the first one fails or only contains placeholders, the next one is used. Files below the configuration folder can be given as a path.",
+          "data": {
+            "name": "Name",
+            "urls": "Addresses (in order)",
+            "placeholder_titles": "Ignore these titles",
+            "refresh_hours": "Refresh every",
+            "priority": "Priority (lower wins)"
+          },
+          "data_description": {
+            "placeholder_titles": "Entries some providers use when they have no data.",
+            "priority": "If several sources describe the same channel, the programme data of the source with the lowest number is used; others fill gaps."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Cannot connect or no usable data. Check the address.",
+        "invalid_auth": "User name or password is wrong.",
+        "invalid_transponders": "At least one transponder line is invalid.",
+        "required": "Required",
+        "unknown": "Unexpected error, see the log."
+      },
+      "abort": {
+        "reconfigure_successful": "Source updated."
+      }
+    },
+    "m3u": {
+      "entry_type": "M3U playlist",
+      "initiate_flow": {
+        "user": "Add M3U playlist",
+        "reconfigure": "Edit M3U playlist"
+      },
+      "step": {
+        "user": {
+          "title": "M3U playlist",
+          "description": "Channel list, logos and numbers from an M3U playlist. Programme data comes from the guide the playlist announces (url-tvg) and/or extra XMLTV addresses.",
+          "data": {
+            "name": "Name",
+            "url": "Playlist address",
+            "use_playlist_epg": "Use the guide of the playlist",
+            "extra_epg_urls": "Additional XMLTV addresses",
+            "placeholder_titles": "Ignore these titles",
+            "refresh_hours": "Refresh every",
+            "priority": "Priority (lower wins)"
+          },
+          "data_description": {
+            "priority": "If several sources describe the same channel, the programme data of the source with the lowest number is used; others fill gaps."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Cannot connect or no usable data. Check the address.",
+        "invalid_auth": "User name or password is wrong.",
+        "invalid_transponders": "At least one transponder line is invalid.",
+        "required": "Required",
+        "unknown": "Unexpected error, see the log."
+      },
+      "abort": {
+        "reconfigure_successful": "Source updated."
+      }
+    },
+    "tvheadend": {
+      "entry_type": "Tvheadend server",
+      "initiate_flow": {
+        "user": "Add Tvheadend server",
+        "reconfigure": "Edit Tvheadend server"
+      },
+      "step": {
+        "user": {
+          "title": "Tvheadend server",
+          "description": "Channels, programme data and recordings from Tvheadend. Use a dedicated Tvheadend user with the rights it needs (web interface, EPG; recorder for recordings).",
+          "data": {
+            "name": "Name",
+            "host": "Address (host or URL, default port 9981)",
+            "username": "User name",
+            "password": "Password",
+            "verify_ssl": "Verify SSL certificate",
+            "use_epg": "Use programme data of this server",
+            "use_dvr": "Manage recordings on this server",
+            "refresh_hours": "Refresh every",
+            "priority": "Priority (lower wins)"
+          },
+          "data_description": {
+            "password": "Leave empty to keep the stored password.",
+            "priority": "If several sources describe the same channel, the programme data of the source with the lowest number is used; others fill gaps."
+          }
+        },
+        "dvr": {
+          "title": "Recordings",
+          "description": "Recordings created from the cards are marked with this tag in their comment, so they can be found again.",
+          "data": {
+            "dvr_profile": "Recording profile",
+            "comment_tag": "Tag"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Cannot connect or no usable data. Check the address.",
+        "invalid_auth": "User name or password is wrong.",
+        "invalid_transponders": "At least one transponder line is invalid.",
+        "required": "Required",
+        "unknown": "Unexpected error, see the log."
+      },
+      "abort": {
+        "reconfigure_successful": "Source updated."
+      }
+    },
+    "satip": {
+      "entry_type": "SAT>IP server",
+      "initiate_flow": {
+        "user": "Add SAT>IP server",
+        "reconfigure": "Edit SAT>IP server"
+      },
+      "step": {
+        "user": {
+          "title": "SAT>IP server",
+          "description": "Reads the programme data broadcast by the stations directly from a SAT>IP server. Important: during a scan one tuner of the server is busy. If another program (e.g. Tvheadend) uses the same tuners, choose a quiet time window and keep 'Skip while recording' on, or pause the scan with its switch.",
+          "data": {
+            "name": "Name",
+            "host": "Server",
+            "port": "RTSP port",
+            "transport": "Transport",
+            "transponders": "Transponders",
+            "dwell_seconds": "Max. time per transponder",
+            "scan_window_start": "Scan window from",
+            "scan_window_end": "Scan window until",
+            "refresh_hours": "Refresh every",
+            "skip_while_recording": "Skip while recording",
+            "priority": "Priority (lower wins)"
+          },
+          "data_description": {
+            "transponders": "One per line: frequency,polarisation,system,symbol rate (e.g. 11494,h,dvbs2,22000) or a SAT>IP query for cable/terrestrial (e.g. freq=474&msys=dvbt2&bw=8). Lines starting with # are ignored.",
+            "scan_window_start": "Same value for start and end means: any time.",
+            "skip_while_recording": "Needs a Tvheadend source with recordings.",
+            "priority": "If several sources describe the same channel, the programme data of the source with the lowest number is used; others fill gaps."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Cannot connect or no usable data. Check the address.",
+        "invalid_auth": "User name or password is wrong.",
+        "invalid_transponders": "At least one transponder line is invalid.",
+        "required": "Required",
+        "unknown": "Unexpected error, see the log."
+      },
+      "abort": {
+        "reconfigure_successful": "Source updated."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TV Planner",
+        "menu_options": {
+          "channels": "Choose and order channels",
+          "channel": "Edit one channel",
+          "general": "General settings"
+        }
+      },
+      "channels": {
+        "title": "Channels",
+        "description": "{count} channels are available from all sources. Choose the ones to show. Without a choice the first 40 are shown. Each card can additionally show its own subset and order.",
+        "data": {
+          "channels": "Channels",
+          "channel_sort": "Order"
+        }
+      },
+      "channel": {
+        "title": "Edit channel",
+        "data": {
+          "channel": "Channel"
+        }
+      },
+      "channel_edit": {
+        "title": "Channel {channel}",
+        "description": "Internal key: {key}",
+        "data": {
+          "name": "Display name",
+          "aliases": "Also known as",
+          "offset": "Time offset",
+          "number": "Channel number on the TV",
+          "logo": "Logo address"
+        },
+        "data_description": {
+          "aliases": "Names under which other sources list this channel; they are merged into it.",
+          "offset": "Moves all programme times of this channel, for guides with wrong times.",
+          "number": "Used by 'Switch on TV' in the cards."
+        }
+      },
+      "general": {
+        "title": "General settings",
+        "data": {
+          "days_ahead": "Days of programme data",
+          "reminder_lead": "Reminder lead time",
+          "rules_admin_only": "Only administrators may change favorites and recordings"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration is not loaded.",
+      "no_channels": "No channels yet. Add a source and wait for its first update."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "recording": {
+        "name": "Recording"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh"
+      }
+    },
+    "calendar": {
+      "recordings": {
+        "name": "Recordings"
+      },
+      "favorites": {
+        "name": "Favorites"
+      }
+    },
+    "event": {
+      "programme": {
+        "name": "Programme",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "reminder": "Reminder",
+              "favorite_starting": "Favorite starting"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Programme data",
+        "state": {
+          "ok": "OK",
+          "updating": "Updating",
+          "partial": "Partly failed",
+          "error": "Error",
+          "no_sources": "No sources"
+        }
+      },
+      "next_recording": {
+        "name": "Next recording"
+      },
+      "last_update": {
+        "name": "Last update"
+      }
+    },
+    "switch": {
+      "scan_enabled": {
+        "name": "EPG scan"
+      }
+    },
+    "todo": {
+      "favorites": {
+        "name": "Favorites"
+      },
+      "series": {
+        "name": "Series recordings"
+      }
+    }
+  },
+  "selector": {
+    "channel_sort": {
+      "options": {
+        "selection": "As selected",
+        "number": "By channel number",
+        "name": "Alphabetical"
+      }
+    },
+    "transport": {
+      "options": {
+        "udp": "RTP over UDP (default)",
+        "tcp": "RTP over RTSP/TCP"
+      }
+    },
+    "rule_type": {
+      "options": {
+        "favorite": "Favorite",
+        "series": "Series recording",
+        "once": "Single recording",
+        "reminder": "Reminder"
+      }
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh programme data",
+      "description": "Loads all sources again."
+    },
+    "add_rule": {
+      "name": "Add favorite or recording",
+      "description": "Adds a favorite, a series or single recording or a reminder.",
+      "fields": {
+        "type": {
+          "name": "Type",
+          "description": "What to add."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Title; * is a wildcard (Tatort* = starts with Tatort)."
+        },
+        "channel": {
+          "name": "Channel",
+          "description": "Channel name; empty means all channels (not for single recordings/reminders)."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Start of the programme (single recordings and reminders)."
+        }
+      }
+    },
+    "remove_rule": {
+      "name": "Remove favorite or recording",
+      "description": "Removes a rule by id, or by type and title.",
+      "fields": {
+        "rule_id": {
+          "name": "Rule ID",
+          "description": "ID of the rule."
+        },
+        "type": {
+          "name": "Type",
+          "description": "Type of the rule."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Title of the rule."
+        }
+      }
+    },
+    "get_programmes": {
+      "name": "Get programmes",
+      "description": "Returns programmes of the chosen channels and time range.",
+      "fields": {
+        "channels": {
+          "name": "Channels",
+          "description": "Channel names; empty means all."
+        },
+        "start": {
+          "name": "From",
+          "description": "Default: now."
+        },
+        "end": {
+          "name": "Until",
+          "description": "Default: 6 hours after start."
+        },
+        "query": {
+          "name": "Search",
+          "description": "Text in title or subtitle."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum number of results."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "TV Planner is not set up."
+    },
+    "rule_not_found": {
+      "message": "No matching rule found."
+    }
+  }
+}
