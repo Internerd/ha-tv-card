@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+- Recordings card: create series recordings with the **+** button. Titles
+  may use `*` as a wildcard (`Tatort*` records every title starting with
+  "Tatort"); a preview shows the matching programmes in the guide.
+- Series rules on Tvheadend get the title without wildcards as their name
+  (`Tatort*` becomes "Tatort"). Rules created in Tvheadend show their
+  pattern, e.g. `Tatort*` for a title that may continue.
+- A series title with `*` needs at least three letters, so a typo cannot
+  record half the guide.
+
 ## 0.2.0
 
 - New **Recordings** card: your finished recordings from a DLNA media server

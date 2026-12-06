@@ -338,6 +338,7 @@ async def test_tvheadend_recorder(
     assert path == "/api/dvr/autorec/create"
     conf = json.loads(data["conf"])
     assert conf["title"] == "^Tatort"
+    assert conf["name"] == "Tatort"
     assert conf["comment"] == f"tv_planner:{rule_id}"
     assert "channel" not in conf
 

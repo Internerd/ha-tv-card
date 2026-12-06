@@ -10,6 +10,7 @@ import type {
   ProgrammeDetail,
   ProgrammeMap,
   RecordingsData,
+  RulePreview,
 } from "./types";
 
 type Listener = () => void;
@@ -131,6 +132,19 @@ export class TvPlannerStore {
     };
     if (channel !== undefined) msg.channel = channel;
     await this.hass.callWS(msg);
+  }
+
+  /** A series recording by title; "*" in the title stands for any text. */
+  async addSeries(title: string, channel: string | null, dedup?: string): Promise<void> {
+    const msg: Record<string, unknown> = { type: "tv_planner/rule/add", rule_type: "series", title, channel };
+    if (dedup) msg.dedup = dedup;
+    await this.hass.callWS(msg);
+  }
+
+  previewRule(title: string, channel: string | null): Promise<RulePreview> {
+    const msg: Record<string, unknown> = { type: "tv_planner/rule/preview", title };
+    if (channel) msg.channel = channel;
+    return this.hass.callWS<RulePreview>(msg);
   }
 
   async setDedup(ruleId: string, dedup: string): Promise<void> {

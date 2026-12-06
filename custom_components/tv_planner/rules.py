@@ -46,6 +46,31 @@ def tvheadend_regex(pattern: str) -> str:
     return f"{prefix}{body}{suffix}"
 
 
+# A series pattern must say this much, or it would record half the guide.
+MIN_PATTERN_CHARS = 3
+
+
+def pattern_text(pattern: str) -> str:
+    """The words of a pattern without its wildcards ("Tatort*" -> "Tatort")."""
+    return _clean(pattern.replace("*", " "))
+
+
+def pattern_from_regex(regex: str) -> str:
+    """Readable pattern for a Tvheadend title regex ("^Tatort" -> "Tatort*").
+
+    Tvheadend searches titles, so a regex without anchors matches anywhere.
+    """
+    if not regex.strip():
+        return ""
+    body = regex.removeprefix("^").removesuffix("$").replace(".*", "*")
+    text = re.sub(r"\\(.)", r"\1", body)
+    if not regex.startswith("^"):
+        text = f"*{text}"
+    if not regex.endswith("$"):
+        text = f"{text}*"
+    return re.sub(r"\*{2,}", "*", text)
+
+
 @dataclass(slots=True)
 class Rule:
     """A user rule."""
@@ -118,11 +143,14 @@ class Rule:
 
 
 __all__ = [
+    "MIN_PATTERN_CHARS",
     "RULE_FAVORITE",
     "RULE_ONCE",
     "RULE_REMINDER",
     "RULE_SERIES",
     "Rule",
+    "pattern_from_regex",
+    "pattern_text",
     "pattern_to_regex",
     "tvheadend_regex",
 ]

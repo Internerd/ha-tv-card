@@ -11,6 +11,7 @@ import {
   episodeLabel,
   groupRecordings,
   matchesQuery,
+  patternInfo,
   type GroupMode,
   type RecordingGroup,
 } from "../recordings";
@@ -21,6 +22,7 @@ import type {
   Recording,
   RecordingsCardConfig,
   RecordingsData,
+  RulePreview,
   SeriesRule,
   UpcomingRecording,
 } from "../types";
@@ -30,6 +32,8 @@ type Tab = "all" | "series" | "movies" | "new" | "planned" | "failed";
 const DEDUP_MODES: Dedup[] = ["subtitle", "description", "episode", "off"];
 const RELOAD_SECONDS = 300;
 const GROUP_KEY = "tv-planner-recordings-group";
+/** Above this many matches the form warns that the title is too vague. */
+const MANY_MATCHES = 50;
 
 @customElement("tv-planner-recordings-card")
 export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardConfig> {
@@ -41,12 +45,23 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
   @state() private query = "";
   @state() private groupMode: GroupMode = "rule";
   @state() private busy = "";
+  @state() private adding = false;
+  @state() private newTitle = "";
+  @state() private newChannel = "";
+  @state() private newDedup = "";
+  @state() private preview?: RulePreview;
+  @state() private previewLoading = false;
+  @state() private addError = "";
+  @state() private added = "";
   @query(".search input") private searchInput?: HTMLInputElement;
+  @query(".add-title") private addInput?: HTMLInputElement;
 
   private recLoading = false;
   private recPending = false;
   private recLoadedAt = 0;
   private searchOpenOnPress?: boolean;
+  private previewTimer?: number;
+  private previewSeq = 0;
 
   static getStubConfig(): Partial<RecordingsCardConfig> {
     return {};
@@ -164,6 +179,80 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     return TvPlannerStore.get(this.hass!);
   }
 
+  // ------------------------------------------------- new series recording
+
+  private canAdd(): boolean {
+    return !!this.rec?.dvr && !!this.rec.can_edit;
+  }
+
+  private startAdd(): void {
+    this.tab = "planned";
+    this.folder = undefined;
+    this.searching = false;
+    this.query = "";
+    this.adding = true;
+    this.addError = "";
+    this.added = "";
+    this.updateComplete.then(() => this.addInput?.focus());
+  }
+
+  private cancelAdd(): void {
+    window.clearTimeout(this.previewTimer);
+    this.previewSeq++;
+    this.adding = false;
+    this.newTitle = "";
+    this.newChannel = "";
+    this.newDedup = "";
+    this.preview = undefined;
+    this.previewLoading = false;
+    this.addError = "";
+  }
+
+  /** Ask the integration what the title would match, after typing pauses. */
+  private schedulePreview(): void {
+    window.clearTimeout(this.previewTimer);
+    this.previewSeq++;
+    if (!this.newTitle.replace(/\*/g, "").trim()) {
+      this.preview = undefined;
+      this.previewLoading = false;
+      return;
+    }
+    this.previewLoading = true;
+    this.previewTimer = window.setTimeout(() => this.loadPreview(), 350);
+  }
+
+  private async loadPreview(): Promise<void> {
+    const seq = ++this.previewSeq;
+    try {
+      const preview = await this.store().previewRule(this.newTitle.trim(), this.newChannel || null);
+      if (seq === this.previewSeq) this.preview = preview;
+    } catch (err: any) {
+      if (seq === this.previewSeq) {
+        this.preview = undefined;
+        this.addError = err?.message || t(this.hass, "error");
+      }
+    } finally {
+      if (seq === this.previewSeq) this.previewLoading = false;
+    }
+  }
+
+  private async submitAdd(): Promise<void> {
+    const title = this.newTitle.replace(/\s+/g, " ").trim();
+    if (!title.replace(/\*/g, "").trim() || this.busy || this.preview?.too_short) return;
+    this.busy = "add";
+    this.addError = "";
+    try {
+      await this.store().addSeries(title, this.newChannel || null, this.newDedup || undefined);
+      this.cancelAdd();
+      this.added = title;
+      await this.loadRecordings(true);
+    } catch (err: any) {
+      this.addError = err?.message || t(this.hass, "error");
+    } finally {
+      this.busy = "";
+    }
+  }
+
   // ------------------------------------------------------------ render
 
   protected render() {
@@ -176,6 +265,16 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     return html`<ha-card>
       <div class="header">
         <div class="title">${this.config.title ?? t(hass, "rec_title")}</div>
+        ${this.canAdd()
+          ? html`<button
+              class="icon-btn"
+              title=${t(hass, "rec_add_series")}
+              aria-label=${t(hass, "rec_add_series")}
+              @click=${() => this.startAdd()}
+            >
+              ${icon(ICONS.plus, "icon")}
+            </button>`
+          : nothing}
         <button
           class="icon-btn"
           title=${t(hass, "rec_refresh")}
@@ -494,7 +593,9 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
       const day = startOfDay(hass, u.start);
       days.set(day, [...(days.get(day) ?? []), u]);
     }
-    return html`${rec.upcoming.length
+    return html`${this.adding ? this.renderAddForm() : nothing}
+      ${this.added ? html`<div class="ok-note">${t(hass, "rec_added", { t: this.added })}</div>` : nothing}
+      ${rec.upcoming.length
         ? [...days.entries()].map(
             ([day, entries]) => html`<div class="section">
                 <span class="stitle">${dayLabel(hass, day + 43200, this.now)}</span>
@@ -502,13 +603,131 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
               <div class="list">${entries.map((u) => this.renderPlannedRow(u))}</div>`,
           )
         : html`<div class="message">${rec.dvr_error ?? t(hass, "rec_nothing_planned")}</div>`}
-      ${rec.series.length
+      ${rec.dvr || rec.series.length
         ? html`<div class="section">
               <span class="stitle">${t(hass, "rec_series_rules")}</span>
-              <span class="muted">${rec.series.length}</span>
+              ${rec.series.length ? html`<span class="muted">${rec.series.length}</span>` : nothing}
+              ${this.canAdd() && !this.adding
+                ? html`<button class="chip add-chip" @click=${() => this.startAdd()}>
+                    ${icon(ICONS.plus, "icon small")}<span>${t(hass, "rec_add_series")}</span>
+                  </button>`
+                : nothing}
             </div>
-            <div class="list">${rec.series.map((s) => this.renderSeriesRule(s, rec))}</div>`
+            ${rec.series.length
+              ? html`<div class="list">${rec.series.map((s) => this.renderSeriesRule(s, rec))}</div>`
+              : nothing}`
         : nothing}`;
+  }
+
+  private renderAddForm() {
+    const hass = this.hass!;
+    const info = patternInfo(this.newTitle);
+    const hasText = !!this.newTitle.replace(/\*/g, "").trim();
+    const preview = this.preview;
+    const tooShort = !!preview?.too_short;
+    const dedupLabel = t(hass, "dedup");
+    return html`<div class="add-form">
+      <div class="add-head">
+        <span class="stitle">${t(hass, "rec_add_series")}</span>
+        <button class="icon-btn" title=${t(hass, "rec_add_cancel")} aria-label=${t(hass, "rec_add_cancel")} @click=${() => this.cancelAdd()}>
+          ${icon(ICONS.close, "icon")}
+        </button>
+      </div>
+      <div class="add-fields">
+        <input
+          class="add-title"
+          type="text"
+          autocomplete="off"
+          enterkeyhint="done"
+          placeholder=${t(hass, "rec_add_placeholder")}
+          .value=${this.newTitle}
+          @input=${(ev: Event) => {
+            this.newTitle = (ev.target as HTMLInputElement).value;
+            this.addError = "";
+            this.added = "";
+            this.schedulePreview();
+          }}
+          @keydown=${(ev: KeyboardEvent) => {
+            if (ev.key === "Enter") this.submitAdd();
+            else if (ev.key === "Escape") {
+              ev.stopPropagation();
+              this.cancelAdd();
+            }
+          }}
+        />
+        <select
+          title=${t(hass, "rec_add_channel")}
+          @change=${(ev: Event) => {
+            this.newChannel = (ev.target as HTMLSelectElement).value;
+            this.schedulePreview();
+          }}
+        >
+          <option value="" ?selected=${!this.newChannel}>${t(hass, "e_mode_channels")}</option>
+          ${this.channels().map(
+            (c) => html`<option value=${c.key} ?selected=${c.key === this.newChannel}>${c.name}</option>`,
+          )}
+        </select>
+      </div>
+      <label class="add-dedup">
+        <span class="muted">${dedupLabel}</span>
+        <select @change=${(ev: Event) => (this.newDedup = (ev.target as HTMLSelectElement).value)}>
+          <option value="" ?selected=${!this.newDedup}>${t(hass, "rec_add_dedup_default")}</option>
+          ${DEDUP_MODES.map(
+            (mode) =>
+              html`<option value=${mode} ?selected=${mode === this.newDedup}>${t(hass, `dedup_${mode}`)}</option>`,
+          )}
+        </select>
+      </label>
+      <div class="add-hint muted">
+        ${hasText ? t(hass, `rec_pat_${info.kind}`, { x: info.text }) : t(hass, "rec_pat_help")}
+        ${hasText && preview?.name && !tooShort ? ` ${t(hass, "rec_pat_name", { x: preview.name })}` : ""}
+      </div>
+      ${hasText ? this.renderPreview() : nothing}
+      ${this.addError ? html`<div class="add-error">${this.addError}</div>` : nothing}
+      <div class="add-actions">
+        <button
+          class="chip primary"
+          ?disabled=${!hasText || tooShort || !!this.busy}
+          @click=${() => this.submitAdd()}
+        >
+          ${icon(ICONS.series, "icon small")}<span>${t(hass, "rec_add_create")}</span>
+        </button>
+        <button class="chip" @click=${() => this.cancelAdd()}>${t(hass, "rec_add_cancel")}</button>
+      </div>
+    </div>`;
+  }
+
+  private renderPreview() {
+    const hass = this.hass!;
+    const preview = this.preview;
+    if (!preview) {
+      return this.previewLoading ? html`<div class="preview muted">${t(hass, "rec_preview_loading")}</div>` : nothing;
+    }
+    if (preview.too_short) return html`<div class="preview warn">${t(hass, "rec_preview_short")}</div>`;
+    if (!preview.total) return html`<div class="preview muted">${t(hass, "rec_preview_none")}</div>`;
+    return html`<div class="preview ${this.previewLoading ? "stale" : ""}">
+      <div class="pv-head">
+        ${preview.total === 1
+          ? t(hass, "rec_preview_found_one")
+          : t(hass, "rec_preview_found", { n: preview.total })}
+      </div>
+      ${preview.titles.length > 1
+        ? html`<div class="pv-titles">
+            ${preview.titles.map((x) => html`<span class="pv-title">${x.title} <span class="muted">${x.count}×</span></span>`)}
+          </div>`
+        : nothing}
+      <div class="pv-list">
+        ${preview.items.slice(0, 4).map((item) => {
+          const channel = item.ch ? this.channel(item.ch) : undefined;
+          return html`<div class="pv-row">
+            <span class="pv-when muted">${dayLabel(hass, item.s, this.now)} ${fmtTime(hass, item.s)}</span>
+            <span class="pv-ch ellipsis">${channel?.name ?? ""}</span>
+            <span class="pv-t ellipsis">${item.t}${item.st ? html` <span class="muted">· ${item.st}</span>` : nothing}</span>
+          </div>`;
+        })}
+      </div>
+      ${preview.total > MANY_MATCHES ? html`<div class="warn">${t(hass, "rec_preview_many")}</div>` : nothing}
+    </div>`;
   }
 
   private renderPlannedRow(u: UpcomingRecording) {
@@ -542,6 +761,8 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     const channel = rule.channel ? (this.channel(rule.channel)?.name ?? rule.channel) : t(hass, "rec_all_channels");
     const editable = rec.can_edit && !!rule.rule;
     const notes = [channel];
+    const pattern = patternInfo(rule.title);
+    if (pattern.kind !== "exact") notes.unshift(t(hass, `rec_pats_${pattern.kind}`, { x: pattern.text }));
     if (next) notes.push(t(hass, "rec_next", { d: `${dayLabel(hass, next.start, this.now)} ${fmtTime(hass, next.start)}` }));
     if (!rule.rule) notes.push(t(hass, "rec_external_rule"));
     else if (rule.error) notes.push(t(hass, "rec_not_on_recorder"));
@@ -703,6 +924,118 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
         padding: 0 12px 12px;
         flex: 1 1 auto;
         min-height: 0;
+      }
+      .add-form {
+        margin: 4px 4px 12px;
+        padding: 10px 12px 12px;
+        border-radius: 14px;
+        background: var(--tvp-surface);
+        border: 1px solid var(--tvp-line);
+      }
+      .add-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .add-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .add-fields input,
+      .add-fields select,
+      .add-dedup select {
+        font: inherit;
+        color: var(--primary-text-color);
+        background: var(--card-background-color, var(--ha-card-background, #1c1c1c));
+        border: 1px solid var(--tvp-line);
+        border-radius: 10px;
+        padding: 7px 10px;
+        min-width: 0;
+      }
+      .add-fields input {
+        flex: 2 1 220px;
+      }
+      .add-fields select {
+        flex: 1 1 160px;
+        font-size: 0.9rem;
+      }
+      .add-dedup {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        margin-top: 8px;
+        font-size: 0.85rem;
+      }
+      .add-dedup select {
+        font-size: 0.85rem;
+        padding: 4px 8px;
+      }
+      .add-hint {
+        margin: 8px 2px 0;
+        font-size: 0.85rem;
+      }
+      .preview {
+        margin: 8px 2px 0;
+        font-size: 0.85rem;
+      }
+      .preview.stale {
+        opacity: 0.6;
+      }
+      .pv-head {
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .pv-titles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-bottom: 4px;
+      }
+      .pv-list {
+        display: grid;
+        grid-template-columns: max-content minmax(0, max-content) minmax(0, 1fr);
+        gap: 2px 12px;
+      }
+      .pv-row {
+        display: contents;
+      }
+      .warn {
+        color: var(--warning-color, #ffa726);
+      }
+      .add-error {
+        margin-top: 8px;
+        font-size: 0.85rem;
+        color: var(--error-color, #db4437);
+      }
+      .add-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .add-actions .chip,
+      .add-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .add-chip {
+        margin-left: auto;
+        align-self: center;
+      }
+      .chip.primary {
+        background: var(--tvp-accent);
+        color: var(--text-primary-color, #fff);
+      }
+      .chip.primary:hover {
+        background: color-mix(in srgb, var(--tvp-accent) 85%, #000);
+      }
+      .ok-note {
+        margin: 4px 4px 8px;
+        font-size: 0.9rem;
+        color: var(--success-color, #4caf50);
       }
       .note {
         margin: 0 4px 8px;

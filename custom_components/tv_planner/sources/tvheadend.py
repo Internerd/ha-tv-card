@@ -273,6 +273,7 @@ class TvheadendSource(EpgSource):
         channel_uuid: str | None,
         rule_id: str,
         dedup: str | None = None,
+        name: str | None = None,
     ) -> str:
         """Create a series (autorec) rule, return its uuid."""
         conf: dict[str, Any] = {
@@ -280,7 +281,7 @@ class TvheadendSource(EpgSource):
             "title": title_regex,
             "fulltext": False,
             "comment": self.comment(rule_id),
-            "name": title_regex.strip("^$").replace("\\", "")[:60],
+            "name": (name or title_regex.strip("^$").replace("\\", ""))[:60],
             "record": DEDUP_MODES[dedup or self.dedup],
         }
         if channel_uuid:

@@ -62,7 +62,13 @@ from .models import (
     normalize_name,
     programme_id,
 )
-from .rules import Rule, tvheadend_regex
+from .rules import (
+    MIN_PATTERN_CHARS,
+    Rule,
+    pattern_from_regex,
+    pattern_text,
+    tvheadend_regex,
+)
 from .sources import EpgSource, SourceError, create_source
 from .sources.satip import SatIpSource
 from .sources.tvheadend import TvheadendSource
@@ -501,6 +507,47 @@ class TvPlannerHub:
                 return item
         return None
 
+    def preview_rule(
+        self, title: str, channel: str | None = None, limit: int = 8
+    ) -> dict[str, Any]:
+        """Upcoming programmes a series or favorite title would match."""
+        if channel and channel not in self.all_channels:
+            found = self.find_channel(channel)
+            channel = found.key if found else channel
+        text = pattern_text(title)
+        out: dict[str, Any] = {
+            "name": text,
+            "total": 0,
+            "titles": [],
+            "items": [],
+            "too_short": "*" in title
+            and len(text.replace(" ", "")) < MIN_PATTERN_CHARS,
+        }
+        if not text:
+            return out
+        rule = Rule(type=RULE_SERIES, title=title, channel=channel)
+        now = int(time.time())
+        found: list[tuple[str, Programme]] = []
+        for ch in self.channels:
+            if channel and ch.key != channel:
+                continue
+            found.extend(
+                (ch.key, item)
+                for item in self.programmes_between(ch.key, now, now + 30 * 86400)
+                if rule.matches(ch.key, item.start, item.title)
+            )
+        found.sort(key=lambda f: f[1].start)
+        counts: dict[str, int] = {}
+        for _key, item in found:
+            counts[item.title] = counts.get(item.title, 0) + 1
+        out["total"] = len(found)
+        out["titles"] = [
+            {"title": t, "count": c}
+            for t, c in sorted(counts.items(), key=lambda tc: (-tc[1], tc[0]))[:limit]
+        ]
+        out["items"] = found[:limit]
+        return out
+
     def search(self, query: str, limit: int = 50) -> list[tuple[str, Programme]]:
         """Find upcoming programmes by title/subtitle."""
         needle = query.casefold().strip()
@@ -629,6 +676,14 @@ class TvPlannerHub:
             title = title or item.title
         if not title or not title.strip("* "):
             raise HomeAssistantError("A title is required")
+        if (
+            rule_type == RULE_SERIES
+            and "*" in title
+            and len(pattern_text(title).replace(" ", "")) < MIN_PATTERN_CHARS
+        ):
+            raise HomeAssistantError(
+                f"A series pattern needs at least {MIN_PATTERN_CHARS} letters"
+            )
         if rule_type in (RULE_SERIES, RULE_ONCE) and self.dvr is None:
             raise HomeAssistantError("No Tvheadend server with recordings configured")
 
@@ -666,6 +721,8 @@ class TvPlannerHub:
                     self.tvh_uuid(rule.channel),
                     rule.id,
                     rule.dedup,
+                    # "Tatort*" becomes the series "Tatort" on the recorder.
+                    name=pattern_text(rule.title),
                 )
             else:
                 assert item is not None and rule.channel is not None
@@ -1127,8 +1184,11 @@ def _number_key(channel: Channel) -> tuple[int, float, str]:
 
 def _autorec_title(autorec: dict[str, Any]) -> str:
     """Readable title of a Tvheadend series rule (its title is a regex)."""
-    title = str(autorec.get("title") or "").strip("^$").replace("\\", "")
-    return title.replace(".*", "*") or "?"
+    return (
+        pattern_from_regex(str(autorec.get("title") or ""))
+        or str(autorec.get("name") or "").strip()
+        or "?"
+    )
 
 
 def _rule_from_comment(comment: str, tag: str) -> str | None:

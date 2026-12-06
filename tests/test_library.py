@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import json
 import time
 from typing import Any
 from unittest.mock import patch
@@ -390,3 +391,61 @@ async def test_options_recordings_step(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[OPT_LIBRARY] == ROOT
+
+
+async def test_series_pattern_preview(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    """The card shows what a title with wildcards would record."""
+    now = int(time.time())
+    tvh = FakeTvheadend(now)
+    tvh.register(aioclient_mock)
+    aioclient_mock.get(XMLTV_URL, text=make_xmltv(now))
+    await setup_entry(hass, [xmltv_subentry(), tvh_subentry()])
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": "tv_planner/rule/preview", "title": "tatort*"}
+    )
+    _events, msg = await receive_result(client)
+    assert msg["success"], msg
+    preview = msg["result"]
+    assert preview["name"] == "tatort"
+    assert preview["too_short"] is False
+    assert preview["total"] >= 1
+    assert all(item["t"].lower().startswith("tatort") for item in preview["items"])
+    assert {t["title"] for t in preview["titles"]} == {"Tatort"}
+
+    await client.send_json_auto_id(
+        {"type": "tv_planner/rule/preview", "title": "Tatort*", "channel": "zdf"}
+    )
+    _events, msg = await receive_result(client)
+    assert {item["ch"] for item in msg["result"]["items"]} == {"zdf"}
+
+    await client.send_json_auto_id({"type": "tv_planner/rule/preview", "title": "ta*"})
+    _events, msg = await receive_result(client)
+    assert msg["result"]["too_short"] is True
+
+    # Two letters and a star would record half the guide.
+    posts = len(tvh.posts)
+    await client.send_json_auto_id(
+        {"type": "tv_planner/rule/add", "rule_type": "series", "title": "ta*"}
+    )
+    _events, msg = await receive_result(client)
+    assert msg["error"]["code"] == "failed"
+    assert len(tvh.posts) == posts
+
+    await client.send_json_auto_id(
+        {
+            "type": "tv_planner/rule/add",
+            "rule_type": "series",
+            "title": "Tatort*",
+            "channel": None,
+        }
+    )
+    _events, msg = await receive_result(client)
+    assert msg["success"], msg
+    path, data = tvh.posts[-1]
+    assert path == "/api/dvr/autorec/create"
+    conf = json.loads(data["conf"])
+    assert (conf["title"], conf["name"]) == ("^Tatort", "Tatort")

@@ -171,6 +171,15 @@ export interface SeriesRule {
   error: string | null;
 }
 
+export interface RulePreview {
+  /** Name of the series rule on the recorder: the title without wildcards. */
+  name: string;
+  total: number;
+  too_short: boolean;
+  titles: { title: string; count: number }[];
+  items: Programme[];
+}
+
 export interface FailedRecording {
   title: string;
   subtitle?: string | null;

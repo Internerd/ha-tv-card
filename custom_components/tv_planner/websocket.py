@@ -34,6 +34,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_search,
         ws_rules,
         ws_add_rule,
+        ws_preview_rule,
         ws_update_rule,
         ws_remove_rule,
         ws_remove_timer,
@@ -255,6 +256,29 @@ async def ws_add_rule(
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"id": rule.id})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/rule/preview",
+        vol.Required("title"): vol.All(str, vol.Length(max=200)),
+        vol.Optional("channel"): vol.Any(str, None),
+    }
+)
+@callback
+def ws_preview_rule(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """What a series title (with * wildcards) would record in the guide."""
+    hub = get_hub(hass)
+    if hub is None:
+        _no_hub(connection, msg["id"])
+        return
+    preview = hub.preview_rule(msg["title"], msg.get("channel"))
+    preview["items"] = [
+        {**_short(key, item, hub), "ch": key} for key, item in preview["items"]
+    ]
+    connection.send_result(msg["id"], preview)
 
 
 @websocket_api.websocket_command(

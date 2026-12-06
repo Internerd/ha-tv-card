@@ -213,6 +213,12 @@ What the card does:
   Assistant and shared by all users.
 - **Scheduled**: upcoming recordings and the series rules of Tvheadend. Rules
   created with TV Planner can be changed or removed there.
+- **New series recording** (the **+** button): type a title, optionally pick
+  a channel and how repeats are detected. `*` stands for any text:
+  `Tatort*` records everything whose title starts with "Tatort" and becomes
+  the Tvheadend series rule "Tatort"; `*Tatort*` matches titles containing it.
+  While you type, the card shows which programmes in the guide match. A
+  title with `*` needs at least three letters besides the wildcard.
 - **Failed**: recordings of the last 14 days that Tvheadend could not record.
 - A running recording is shown at the top and can be stopped.
 - **Play** sends the file to a DLNA player (`media_player.play_media`).

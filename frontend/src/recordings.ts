@@ -41,9 +41,30 @@ export function isMovie(item: Recording): boolean {
   return minutes >= MOVIE_MINUTES || (movieGenre(item) && minutes >= 60);
 }
 
+export type PatternKind = "exact" | "prefix" | "suffix" | "contains" | "pattern";
+
+/** What a series title with "*" wildcards matches, and its words. */
+export function patternInfo(pattern: string): { kind: PatternKind; text: string } {
+  const clean = pattern.replace(/\s+/g, " ").trim();
+  const text = clean.replace(/^[\s*]+|[\s*]+$/g, "");
+  const inner = text.includes("*");
+  const head = clean.startsWith("*");
+  const tail = clean.endsWith("*");
+  if (inner || !text) return { kind: "pattern", text: clean };
+  if (head && tail) return { kind: "contains", text };
+  if (tail) return { kind: "prefix", text };
+  if (head) return { kind: "suffix", text };
+  return { kind: "exact", text };
+}
+
+/** A series title for folders: "Tatort*" is shown as "Tatort". */
+export function plainTitle(pattern: string): string {
+  return pattern.replace(/^[\s*]+|[\s*]+$/g, "") || pattern;
+}
+
 function folderKey(item: Recording, mode: GroupMode): [string, string] | null {
   if (mode === "title") return [`t:${normalize(item.title)}`, item.title];
-  if (item.series) return [`s:${item.series}`, item.series_title || item.title];
+  if (item.series) return [`s:${item.series}`, item.series_title ? plainTitle(item.series_title) : item.title];
   // A sub-folder on the media server (e.g. "Serien/Tatort") is a series too.
   if (item.folder.length >= 2) {
     return [`f:${item.folder.join("/")}`, item.folder[item.folder.length - 1]];

@@ -6,7 +6,13 @@ import gzip
 import time
 
 from custom_components.tv_planner.models import display_name, normalize_name
-from custom_components.tv_planner.rules import Rule, pattern_to_regex, tvheadend_regex
+from custom_components.tv_planner.rules import (
+    Rule,
+    pattern_from_regex,
+    pattern_text,
+    pattern_to_regex,
+    tvheadend_regex,
+)
 from custom_components.tv_planner.sources.m3u import parse_m3u
 from custom_components.tv_planner.sources.xmltv import parse_xmltv, parse_xmltv_time
 
@@ -79,6 +85,13 @@ def test_patterns() -> None:
     assert pattern_to_regex("Tatort*") == "^Tatort"
     assert pattern_to_regex("*Tatort*") == "Tatort"
     assert tvheadend_regex("C.S.I. *") == "^C\\.S\\.I\\. "
+    # Back from Tvheadend: anchors say where the title may continue.
+    for pattern in ("Tatort", "Tatort*", "*Tatort*", "Dr. *Who", "C.S.I. *"):
+        assert pattern_from_regex(tvheadend_regex(pattern)) == pattern.strip()
+    assert pattern_from_regex("Tatort") == "*Tatort*"
+    assert pattern_from_regex("") == ""
+    assert pattern_text(" *Tatort* ") == "Tatort"
+    assert pattern_text("Dr.*Who") == "Dr. Who"
     rule = Rule(type="favorite", title="tatort*")
     assert rule.matches("daserste", 0, "Tatort: Der Fall")
     assert not rule.matches("daserste", 0, "Polizeiruf 110")
