@@ -9,6 +9,7 @@ import type {
   Programme,
   ProgrammeDetail,
   ProgrammeMap,
+  RecordingsData,
 } from "./types";
 
 type Listener = () => void;
@@ -142,5 +143,17 @@ export class TvPlannerStore {
 
   async removeTimer(uuid: string): Promise<void> {
     await this.hass.callWS({ type: "tv_planner/timer/remove", uuid });
+  }
+
+  async stopTimer(uuid: string): Promise<void> {
+    await this.hass.callWS({ type: "tv_planner/timer/stop", uuid });
+  }
+
+  recordings(refresh = false): Promise<RecordingsData> {
+    return this.hass.callWS<RecordingsData>({ type: "tv_planner/recordings", refresh });
+  }
+
+  async setWatched(ids: string[], watched: boolean): Promise<void> {
+    await this.hass.callWS({ type: "tv_planner/recording/watched", ids, watched });
   }
 }

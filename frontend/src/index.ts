@@ -1,6 +1,7 @@
 import "./cards/now-card";
 import "./cards/next-card";
 import "./cards/epg-card";
+import "./cards/recordings-card";
 import "./components/details";
 
 declare global {
@@ -27,6 +28,12 @@ window.customCards.push(
     type: "tv-planner-epg-card",
     name: "TV Planner: Guide",
     description: "Programme guide grid with a line for the current time.",
+    preview: false,
+  },
+  {
+    type: "tv-planner-recordings-card",
+    name: "TV Planner: Recordings",
+    description: "Finished recordings in series folders, scheduled recordings and series rules; plays on DLNA players.",
     preview: false,
   },
 );

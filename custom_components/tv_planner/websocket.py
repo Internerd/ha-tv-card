@@ -37,6 +37,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_update_rule,
         ws_remove_rule,
         ws_remove_timer,
+        ws_stop_timer,
+        ws_recordings,
+        ws_set_watched,
         ws_subscribe,
     ):
         websocket_api.async_register_command(hass, command)
@@ -331,6 +334,116 @@ async def ws_remove_timer(
     connection.send_result(msg["id"])
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/timer/stop", vol.Required("uuid"): str}
+)
+@websocket_api.async_response
+async def ws_stop_timer(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Stop a running recording."""
+    hub = get_hub(hass)
+    if hub is None:
+        _no_hub(connection, msg["id"])
+        return
+    if not hub.can_edit_rules(connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Not allowed")
+        return
+    if not any(
+        e["uuid"] == msg["uuid"] and e["status"] == "recording" for e in hub.dvr_entries
+    ):
+        connection.send_error(msg["id"], "not_found", "Not recording")
+        return
+    try:
+        await hub.async_stop_recording(msg["uuid"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+def _upcoming(hub: TvPlannerHub) -> list[dict[str, Any]]:
+    """Scheduled and running recordings, linked to the guide where possible."""
+    out = []
+    for entry in hub.dvr_entries:
+        key = entry.get("key")
+        programme = None
+        if key:
+            best = 0
+            for item in hub.programmes_between(key, entry["start"], entry["stop"]):
+                overlap = min(item.stop, entry["stop"]) - max(
+                    item.start, entry["start"]
+                )
+                if overlap > best:
+                    best, programme = overlap, item
+        out.append(
+            {
+                "uuid": entry["uuid"],
+                "title": entry["title"],
+                "subtitle": entry.get("subtitle"),
+                "start": entry["start"],
+                "stop": entry["stop"],
+                "status": entry["status"],
+                "channel": key,
+                "channel_name": entry.get("channel_name"),
+                "rule": entry.get("rule"),
+                "series": entry.get("autorec"),
+                "programme_id": programme_id(key, programme.start)
+                if key and programme
+                else None,
+            }
+        )
+    return out
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/recordings",
+        vol.Optional("refresh", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_recordings(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Finished recordings on the media server, scheduled ones and series rules."""
+    hub = get_hub(hass)
+    if hub is None:
+        _no_hub(connection, msg["id"])
+        return
+    library = await hub.async_library(msg["refresh"])
+    connection.send_result(
+        msg["id"],
+        {
+            **library,
+            "dvr": hub.dvr is not None,
+            "dvr_error": hub.dvr_error,
+            "upcoming": _upcoming(hub),
+            "can_edit": hub.can_edit_rules(connection.user.is_admin),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/recording/watched",
+        vol.Required("ids"): vol.All([str], vol.Length(min=1, max=2000)),
+        vol.Required("watched"): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_set_watched(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Mark recordings as seen or new (any user may)."""
+    hub = get_hub(hass)
+    if hub is None:
+        _no_hub(connection, msg["id"])
+        return
+    await hub.async_set_watched(msg["ids"], msg["watched"])
+    connection.send_result(msg["id"])
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
 @callback
 def ws_subscribe(
@@ -344,7 +457,7 @@ def ws_subscribe(
 
     @callback
     def forward(what: set[str]) -> None:
-        if what & {"epg", "rules", "dvr", "reload"}:
+        if what & {"epg", "rules", "dvr", "library", "reload"}:
             connection.send_message(
                 websocket_api.event_message(msg["id"], {"what": sorted(what)})
             )

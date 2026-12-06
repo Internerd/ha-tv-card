@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- New **Recordings** card: your finished recordings from a DLNA media server
+  (or a local media folder), described with the recording log of Tvheadend.
+  - Series folders by series rule or by title (switchable), movies and other
+    shows, search, and "new" marks that are kept in Home Assistant.
+  - Plays a recording on a DLNA player.
+  - **Scheduled** tab with upcoming recordings and the series rules on
+    Tvheadend; **Failed** tab with recordings that went wrong in the last
+    14 days; a running recording can be stopped.
+- New option **Recordings** in the integration settings to choose the media
+  server.
+- Diagnostics count the files of the recordings library.
+
 ## 0.1.5
 
 - Programme guide: adding a recording or favorite no longer jumps the guide

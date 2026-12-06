@@ -100,6 +100,11 @@ class FakeTvheadend:
         self.posts: list[tuple[str, dict[str, Any]]] = []
         self.retention = TVH_RETENTION_ON_REMOVE
         self.autorecs: list[dict[str, Any]] = []
+        self.log: dict[str, list[dict[str, Any]]] = {
+            "grid_finished": [],
+            "grid_removed": [],
+            "grid_failed": [],
+        }
 
     def register(self, mock: AiohttpClientMocker) -> None:
         mock.get(f"{TVH}/api/serverinfo", json={"sw_version": "4.3"})
@@ -126,6 +131,8 @@ class FakeTvheadend:
         mock.get(f"{TVH}/api/dvr/config/grid", side_effect=self._profiles)
         mock.get(f"{TVH}/api/dvr/autorec/grid", side_effect=self._autorecs)
         mock.get(f"{TVH}/api/dvr/entry/grid_upcoming", side_effect=self._upcoming)
+        for grid in self.log:
+            mock.get(f"{TVH}/api/dvr/entry/{grid}", side_effect=self._log)
         for path in (
             "api/dvr/autorec/create",
             "api/dvr/entry/create_by_event",
@@ -167,6 +174,10 @@ class FakeTvheadend:
 
     async def _autorecs(self, method, url, data):
         return AiohttpClientMockResponse(method, url, json={"entries": self.autorecs})
+
+    async def _log(self, method, url, data):
+        entries = self.log[url.path.rsplit("/", 1)[-1]]
+        return AiohttpClientMockResponse(method, url, json={"entries": entries})
 
     async def _upcoming(self, method, url, data):
         return AiohttpClientMockResponse(method, url, json={"entries": self.upcoming})

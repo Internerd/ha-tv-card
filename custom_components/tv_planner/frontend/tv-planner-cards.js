@@ -1,14 +1,14 @@
-function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPropertyDescriptor(e,i):s;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)o=Reflect.decorate(t,e,i,s);else for(var a=t.length-1;a>=0;a--)(r=t[a])&&(o=(n<3?r(o):n>3?r(e,i,o):r(e,i))||o);return n>3&&o&&Object.defineProperty(e,i,o),o}"function"==typeof SuppressedError&&SuppressedError;const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s=Symbol(),r=new WeakMap;let n=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==s)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o;const e=this.t;if(i&&void 0===t){const i=void 0!==e&&1===e.length;i&&(t=r.get(e)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&r.set(e,t))}return t}toString(){return this.cssText}};const o=t=>new n("string"==typeof t?t:t+"",void 0,s),a=(t,...e)=>{const i=1===t.length?t[0]:e.reduce((e,i,s)=>e+(t=>{if(!0===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+t[s+1],t[0]);return new n(i,t,s)},l=i?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const i of t.cssRules)e+=i.cssText;return o(e)})(t):t,{is:c,defineProperty:h,getOwnPropertyDescriptor:d,getOwnPropertyNames:p,getOwnPropertySymbols:u,getPrototypeOf:m}=Object,g=globalThis,f=g.trustedTypes,v=f?f.emptyScript:"",w=g.reactiveElementPolyfillSupport,_=(t,e)=>t,b={toAttribute(t,e){switch(e){case Boolean:t=t?v:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t)}return t},fromAttribute(t,e){let i=t;switch(e){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t)}catch(t){i=null}}return i}},x=(t,e)=>!c(t,e),y={attribute:!0,type:String,converter:b,reflect:!1,useDefault:!1,hasChanged:x};Symbol.metadata??=Symbol("metadata"),g.litPropertyMetadata??=new WeakMap;let $=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=y){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){const i=Symbol(),s=this.getPropertyDescriptor(t,i,e);void 0!==s&&h(this.prototype,t,s)}}static getPropertyDescriptor(t,e,i){const{get:s,set:r}=d(this.prototype,t)??{get(){return this[e]},set(t){this[e]=t}};return{get:s,set(e){const n=s?.call(this);r?.call(this,e),this.requestUpdate(t,n,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??y}static _$Ei(){if(this.hasOwnProperty(_("elementProperties")))return;const t=m(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(_("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(_("properties"))){const t=this.properties,e=[...p(t),...u(t)];for(const i of e)this.createProperty(i,t[i])}const t=this[Symbol.metadata];if(null!==t){const e=litPropertyMetadata.get(t);if(void 0!==e)for(const[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(const[t,e]of this.elementProperties){const i=this._$Eu(t,e);void 0!==i&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){const e=[];if(Array.isArray(t)){const i=new Set(t.flat(1/0).reverse());for(const t of i)e.unshift(l(t))}else void 0!==t&&e.push(l(t));return e}static _$Eu(t,e){const i=e.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){const t=new Map,e=this.constructor.elementProperties;for(const i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((t,s)=>{if(i)t.adoptedStyleSheets=s.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const i of s){const s=document.createElement("style"),r=e.litNonce;void 0!==r&&s.setAttribute("nonce",r),s.textContent=i.cssText,t.appendChild(s)}})(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){const i=this.constructor.elementProperties.get(t),s=this.constructor._$Eu(t,i);if(void 0!==s&&!0===i.reflect){const r=(void 0!==i.converter?.toAttribute?i.converter:b).toAttribute(e,i.type);this._$Em=t,null==r?this.removeAttribute(s):this.setAttribute(s,r),this._$Em=null}}_$AK(t,e){const i=this.constructor,s=i._$Eh.get(t);if(void 0!==s&&this._$Em!==s){const t=i.getPropertyOptions(s),r="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:b;this._$Em=s;const n=r.fromAttribute(e,t.type);this[s]=n??this._$Ej?.get(s)??n,this._$Em=null}}requestUpdate(t,e,i,s=!1,r){if(void 0!==t){const n=this.constructor;if(!1===s&&(r=this[t]),i??=n.getPropertyOptions(t),!((i.hasChanged??x)(r,e)||i.useDefault&&i.reflect&&r===this._$Ej?.get(t)&&!this.hasAttribute(n._$Eu(t,i))))return;this.C(t,e,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:s,wrapped:r},n){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,n??e??this[t]),!0!==r||void 0!==n)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),!0===s&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,e]of this._$Ep)this[t]=e;this._$Ep=void 0}const t=this.constructor.elementProperties;if(t.size>0)for(const[e,i]of t){const{wrapped:t}=i,s=this[e];!0!==t||this._$AL.has(e)||void 0===s||this.C(e,void 0,i,s)}}let t=!1;const e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(e){throw t=!1,this._$EM(),e}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(t){}firstUpdated(t){}};$.elementStyles=[],$.shadowRootOptions={mode:"open"},$[_("elementProperties")]=new Map,$[_("finalized")]=new Map,w?.({ReactiveElement:$}),(g.reactiveElementVersions??=[]).push("2.1.2");const k=globalThis,A=t=>t,S=k.trustedTypes,C=S?S.createPolicy("lit-html",{createHTML:t=>t}):void 0,E="$lit$",P=`lit$${Math.random().toFixed(9).slice(2)}$`,T="?"+P,M=`<${T}>`,L=document,H=()=>L.createComment(""),z=t=>null===t||"object"!=typeof t&&"function"!=typeof t,O=Array.isArray,N="[ \t\n\f\r]",R=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,U=/-->/g,D=/>/g,V=RegExp(`>|${N}(?:([^\\s"'>=/]+)(${N}*=${N}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),j=/'/g,W=/"/g,F=/^(?:script|style|textarea|title)$/i,I=t=>(e,...i)=>({_$litType$:t,strings:e,values:i}),B=I(1),Z=I(2),q=Symbol.for("lit-noChange"),G=Symbol.for("lit-nothing"),J=new WeakMap,K=L.createTreeWalker(L,129);function X(t,e){if(!O(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==C?C.createHTML(e):e}const Y=(t,e)=>{const i=t.length-1,s=[];let r,n=2===e?"<svg>":3===e?"<math>":"",o=R;for(let e=0;e<i;e++){const i=t[e];let a,l,c=-1,h=0;for(;h<i.length&&(o.lastIndex=h,l=o.exec(i),null!==l);)h=o.lastIndex,o===R?"!--"===l[1]?o=U:void 0!==l[1]?o=D:void 0!==l[2]?(F.test(l[2])&&(r=RegExp("</"+l[2],"g")),o=V):void 0!==l[3]&&(o=V):o===V?">"===l[0]?(o=r??R,c=-1):void 0===l[1]?c=-2:(c=o.lastIndex-l[2].length,a=l[1],o=void 0===l[3]?V:'"'===l[3]?W:j):o===W||o===j?o=V:o===U||o===D?o=R:(o=V,r=void 0);const d=o===V&&t[e+1].startsWith("/>")?" ":"";n+=o===R?i+M:c>=0?(s.push(a),i.slice(0,c)+E+i.slice(c)+P+d):i+P+(-2===c?e:d)}return[X(t,n+(t[i]||"<?>")+(2===e?"</svg>":3===e?"</math>":"")),s]};class Q{constructor({strings:t,_$litType$:e},i){let s;this.parts=[];let r=0,n=0;const o=t.length-1,a=this.parts,[l,c]=Y(t,e);if(this.el=Q.createElement(l,i),K.currentNode=this.el.content,2===e||3===e){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes)}for(;null!==(s=K.nextNode())&&a.length<o;){if(1===s.nodeType){if(s.hasAttributes())for(const t of s.getAttributeNames())if(t.endsWith(E)){const e=c[n++],i=s.getAttribute(t).split(P),o=/([.?@])?(.*)/.exec(e);a.push({type:1,index:r,name:o[2],strings:i,ctor:"."===o[1]?rt:"?"===o[1]?nt:"@"===o[1]?ot:st}),s.removeAttribute(t)}else t.startsWith(P)&&(a.push({type:6,index:r}),s.removeAttribute(t));if(F.test(s.tagName)){const t=s.textContent.split(P),e=t.length-1;if(e>0){s.textContent=S?S.emptyScript:"";for(let i=0;i<e;i++)s.append(t[i],H()),K.nextNode(),a.push({type:2,index:++r});s.append(t[e],H())}}}else if(8===s.nodeType)if(s.data===T)a.push({type:2,index:r});else{let t=-1;for(;-1!==(t=s.data.indexOf(P,t+1));)a.push({type:7,index:r}),t+=P.length-1}r++}}static createElement(t,e){const i=L.createElement("template");return i.innerHTML=t,i}}function tt(t,e,i=t,s){if(e===q)return e;let r=void 0!==s?i._$Co?.[s]:i._$Cl;const n=z(e)?void 0:e._$litDirective$;return r?.constructor!==n&&(r?._$AO?.(!1),void 0===n?r=void 0:(r=new n(t),r._$AT(t,i,s)),void 0!==s?(i._$Co??=[])[s]=r:i._$Cl=r),void 0!==r&&(e=tt(t,r._$AS(t,e.values),r,s)),e}class et{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:e},parts:i}=this._$AD,s=(t?.creationScope??L).importNode(e,!0);K.currentNode=s;let r=K.nextNode(),n=0,o=0,a=i[0];for(;void 0!==a;){if(n===a.index){let e;2===a.type?e=new it(r,r.nextSibling,this,t):1===a.type?e=new a.ctor(r,a.name,a.strings,this,t):6===a.type&&(e=new at(r,this,t)),this._$AV.push(e),a=i[++o]}n!==a?.index&&(r=K.nextNode(),n++)}return K.currentNode=L,s}p(t){let e=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}}class it{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,s){this.type=2,this._$AH=G,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=s,this._$Cv=s?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode;const e=this._$AM;return void 0!==e&&11===t?.nodeType&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=tt(this,t,e),z(t)?t===G||null==t||""===t?(this._$AH!==G&&this._$AR(),this._$AH=G):t!==this._$AH&&t!==q&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):(t=>O(t)||"function"==typeof t?.[Symbol.iterator])(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==G&&z(this._$AH)?this._$AA.nextSibling.data=t:this.T(L.createTextNode(t)),this._$AH=t}$(t){const{values:e,_$litType$:i}=t,s="number"==typeof i?this._$AC(t):(void 0===i.el&&(i.el=Q.createElement(X(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===s)this._$AH.p(e);else{const t=new et(s,this),i=t.u(this.options);t.p(e),this.T(i),this._$AH=t}}_$AC(t){let e=J.get(t.strings);return void 0===e&&J.set(t.strings,e=new Q(t)),e}k(t){O(this._$AH)||(this._$AH=[],this._$AR());const e=this._$AH;let i,s=0;for(const r of t)s===e.length?e.push(i=new it(this.O(H()),this.O(H()),this,this.options)):i=e[s],i._$AI(r),s++;s<e.length&&(this._$AR(i&&i._$AB.nextSibling,s),e.length=s)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){const e=A(t).nextSibling;A(t).remove(),t=e}}setConnected(t){void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t))}}class st{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,s,r){this.type=1,this._$AH=G,this._$AN=void 0,this.element=t,this.name=e,this._$AM=s,this.options=r,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=G}_$AI(t,e=this,i,s){const r=this.strings;let n=!1;if(void 0===r)t=tt(this,t,e,0),n=!z(t)||t!==this._$AH&&t!==q,n&&(this._$AH=t);else{const s=t;let o,a;for(t=r[0],o=0;o<r.length-1;o++)a=tt(this,s[i+o],e,o),a===q&&(a=this._$AH[o]),n||=!z(a)||a!==this._$AH[o],a===G?t=G:t!==G&&(t+=(a??"")+r[o+1]),this._$AH[o]=a}n&&!s&&this.j(t)}j(t){t===G?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}}class rt extends st{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===G?void 0:t}}class nt extends st{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==G)}}class ot extends st{constructor(t,e,i,s,r){super(t,e,i,s,r),this.type=5}_$AI(t,e=this){if((t=tt(this,t,e,0)??G)===q)return;const i=this._$AH,s=t===G&&i!==G||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,r=t!==G&&(i===G||s);s&&this.element.removeEventListener(this.name,this,i),r&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}}class at{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){tt(this,t)}}const lt=k.litHtmlPolyfillSupport;lt?.(Q,it),(k.litHtmlVersions??=[]).push("3.3.3");const ct=globalThis;class ht extends ${constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=((t,e,i)=>{const s=i?.renderBefore??e;let r=s._$litPart$;if(void 0===r){const t=i?.renderBefore??null;s._$litPart$=r=new it(e.insertBefore(H(),t),t,void 0,i??{})}return r._$AI(t),r})(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return q}}ht._$litElement$=!0,ht.finalized=!0,ct.litElementHydrateSupport?.({LitElement:ht});const dt=ct.litElementPolyfillSupport;dt?.({LitElement:ht}),(ct.litElementVersions??=[]).push("4.2.2");const pt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}):customElements.define(t,e)},ut={attribute:!0,type:String,converter:b,reflect:!1,hasChanged:x},mt=(t=ut,e,i)=>{const{kind:s,metadata:r}=i;let n=globalThis.litPropertyMetadata.get(r);if(void 0===n&&globalThis.litPropertyMetadata.set(r,n=new Map),"setter"===s&&((t=Object.create(t)).wrapped=!0),n.set(i.name,t),"accessor"===s){const{name:s}=i;return{set(i){const r=e.get.call(this);e.set.call(this,i),this.requestUpdate(s,r,t,!0,i)},init(e){return void 0!==e&&this.C(s,void 0,t,e),e}}}if("setter"===s){const{name:s}=i;return function(i){const r=this[s];e.call(this,i),this.requestUpdate(s,r,t,!0,i)}}throw Error("Unsupported decorator location: "+s)};function gt(t){return(e,i)=>"object"==typeof i?mt(t,e,i):((t,e,i)=>{const s=e.hasOwnProperty(i);return e.constructor.createProperty(i,t),s?Object.getOwnPropertyDescriptor(e,i):void 0})(t,e,i)}function ft(t){return gt({...t,state:!0,attribute:!1})}function vt(t,e){return(e,i,s)=>((t,e,i)=>(i.configurable=!0,i.enumerable=!0,Reflect.decorate&&"object"!=typeof e&&Object.defineProperty(t,e,i),i))(e,i,{get(){return(e=>e.renderRoot?.querySelector(t)??null)(this)}})}const wt="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z",_t="M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z",bt="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z",xt="M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21",yt="M21,17H3V5H21M21,3H3A2,2 0 0,0 1,5V17A2,2 0 0,0 3,19H8V21H16V19H21A2,2 0 0,0 23,17V5A2,2 0 0,0 21,3Z",$t="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",kt="M11.64 5.93H13.07V10.21H11.64M15.57 5.93H17V10.21H15.57M7 2L3.43 5.57V18.43H7.71V22L11.29 18.43H14.14L20.57 12V2M19.14 11.29L16.29 14.14H13.43L10.93 16.64V14.14H7.71V3.43H19.14Z",At="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z",St="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z",Ct="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",Et="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";function Pt(t,e="flag"){return B`<svg class=${e} viewBox="0 0 24 24" aria-hidden="true">
-    ${Z`<path fill="currentColor" d=${t}></path>`}
-  </svg>`}function Tt(t){return t.length<=8?t:t.replace(/\s+(HD|SD|UHD)$/i,"").slice(0,10)}function Mt(t){return t?t.logo?B`<div class="badge" title=${t.name}>
+function e(e,t,s,i){var r,n=arguments.length,o=n<3?t:null===i?i=Object.getOwnPropertyDescriptor(t,s):i;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)o=Reflect.decorate(e,t,s,i);else for(var a=e.length-1;a>=0;a--)(r=e[a])&&(o=(n<3?r(o):n>3?r(t,s,o):r(t,s))||o);return n>3&&o&&Object.defineProperty(t,s,o),o}"function"==typeof SuppressedError&&SuppressedError;const t=globalThis,s=t.ShadowRoot&&(void 0===t.ShadyCSS||t.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,i=Symbol(),r=new WeakMap;let n=class{constructor(e,t,s){if(this._$cssResult$=!0,s!==i)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o;const t=this.t;if(s&&void 0===e){const s=void 0!==t&&1===t.length;s&&(e=r.get(t)),void 0===e&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),s&&r.set(t,e))}return e}toString(){return this.cssText}};const o=e=>new n("string"==typeof e?e:e+"",void 0,i),a=(e,...t)=>{const s=1===e.length?e[0]:t.reduce((t,s,i)=>t+(e=>{if(!0===e._$cssResult$)return e.cssText;if("number"==typeof e)return e;throw Error("Value passed to 'css' function must be a 'css' function result: "+e+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+e[i+1],e[0]);return new n(s,e,i)},l=s?e=>e:e=>e instanceof CSSStyleSheet?(e=>{let t="";for(const s of e.cssRules)t+=s.cssText;return o(t)})(e):e,{is:c,defineProperty:d,getOwnPropertyDescriptor:h,getOwnPropertyNames:p,getOwnPropertySymbols:u,getPrototypeOf:m}=Object,g=globalThis,v=g.trustedTypes,f=v?v.emptyScript:"",_=g.reactiveElementPolyfillSupport,w=(e,t)=>e,b={toAttribute(e,t){switch(t){case Boolean:e=e?f:null;break;case Object:case Array:e=null==e?e:JSON.stringify(e)}return e},fromAttribute(e,t){let s=e;switch(t){case Boolean:s=null!==e;break;case Number:s=null===e?null:Number(e);break;case Object:case Array:try{s=JSON.parse(e)}catch(e){s=null}}return s}},$=(e,t)=>!c(e,t),x={attribute:!0,type:String,converter:b,reflect:!1,useDefault:!1,hasChanged:$};Symbol.metadata??=Symbol("metadata"),g.litPropertyMetadata??=new WeakMap;let y=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=x){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){const s=Symbol(),i=this.getPropertyDescriptor(e,s,t);void 0!==i&&d(this.prototype,e,i)}}static getPropertyDescriptor(e,t,s){const{get:i,set:r}=h(this.prototype,e)??{get(){return this[t]},set(e){this[t]=e}};return{get:i,set(t){const n=i?.call(this);r?.call(this,t),this.requestUpdate(e,n,s)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??x}static _$Ei(){if(this.hasOwnProperty(w("elementProperties")))return;const e=m(this);e.finalize(),void 0!==e.l&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(w("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(w("properties"))){const e=this.properties,t=[...p(e),...u(e)];for(const s of t)this.createProperty(s,e[s])}const e=this[Symbol.metadata];if(null!==e){const t=litPropertyMetadata.get(e);if(void 0!==t)for(const[e,s]of t)this.elementProperties.set(e,s)}this._$Eh=new Map;for(const[e,t]of this.elementProperties){const s=this._$Eu(e,t);void 0!==s&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){const t=[];if(Array.isArray(e)){const s=new Set(e.flat(1/0).reverse());for(const e of s)t.unshift(l(e))}else void 0!==e&&t.push(l(e));return t}static _$Eu(e,t){const s=t.attribute;return!1===s?void 0:"string"==typeof s?s:"string"==typeof e?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),void 0!==this.renderRoot&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){const e=new Map,t=this.constructor.elementProperties;for(const s of t.keys())this.hasOwnProperty(s)&&(e.set(s,this[s]),delete this[s]);e.size>0&&(this._$Ep=e)}createRenderRoot(){const e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((e,i)=>{if(s)e.adoptedStyleSheets=i.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(const s of i){const i=document.createElement("style"),r=t.litNonce;void 0!==r&&i.setAttribute("nonce",r),i.textContent=s.cssText,e.appendChild(i)}})(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,s){this._$AK(e,s)}_$ET(e,t){const s=this.constructor.elementProperties.get(e),i=this.constructor._$Eu(e,s);if(void 0!==i&&!0===s.reflect){const r=(void 0!==s.converter?.toAttribute?s.converter:b).toAttribute(t,s.type);this._$Em=e,null==r?this.removeAttribute(i):this.setAttribute(i,r),this._$Em=null}}_$AK(e,t){const s=this.constructor,i=s._$Eh.get(e);if(void 0!==i&&this._$Em!==i){const e=s.getPropertyOptions(i),r="function"==typeof e.converter?{fromAttribute:e.converter}:void 0!==e.converter?.fromAttribute?e.converter:b;this._$Em=i;const n=r.fromAttribute(t,e.type);this[i]=n??this._$Ej?.get(i)??n,this._$Em=null}}requestUpdate(e,t,s,i=!1,r){if(void 0!==e){const n=this.constructor;if(!1===i&&(r=this[e]),s??=n.getPropertyOptions(e),!((s.hasChanged??$)(r,t)||s.useDefault&&s.reflect&&r===this._$Ej?.get(e)&&!this.hasAttribute(n._$Eu(e,s))))return;this.C(e,t,s)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(e,t,{useDefault:s,reflect:i,wrapped:r},n){s&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,n??t??this[e]),!0!==r||void 0!==n)||(this._$AL.has(e)||(this.hasUpdated||s||(t=void 0),this._$AL.set(e,t)),!0===i&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}const e=this.scheduleUpdate();return null!=e&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[e,t]of this._$Ep)this[e]=t;this._$Ep=void 0}const e=this.constructor.elementProperties;if(e.size>0)for(const[t,s]of e){const{wrapped:e}=s,i=this[t];!0!==e||this._$AL.has(t)||void 0===i||this.C(t,void 0,s,i)}}let e=!1;const t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(e=>e.hostUpdate?.()),this.update(t)):this._$EM()}catch(t){throw e=!1,this._$EM(),t}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(e){}firstUpdated(e){}};y.elementStyles=[],y.shadowRootOptions={mode:"open"},y[w("elementProperties")]=new Map,y[w("finalized")]=new Map,_?.({ReactiveElement:y}),(g.reactiveElementVersions??=[]).push("2.1.2");const k=globalThis,A=e=>e,S=k.trustedTypes,C=S?S.createPolicy("lit-html",{createHTML:e=>e}):void 0,E="$lit$",L=`lit$${Math.random().toFixed(9).slice(2)}$`,M="?"+L,P=`<${M}>`,T=document,z=()=>T.createComment(""),H=e=>null===e||"object"!=typeof e&&"function"!=typeof e,R=Array.isArray,N="[ \t\n\f\r]",O=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,D=/-->/g,V=/>/g,U=RegExp(`>|${N}(?:([^\\s"'>=/]+)(${N}*=${N}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),j=/'/g,W=/"/g,F=/^(?:script|style|textarea|title)$/i,B=e=>(t,...s)=>({_$litType$:e,strings:t,values:s}),I=B(1),Z=B(2),q=Symbol.for("lit-noChange"),G=Symbol.for("lit-nothing"),K=new WeakMap,J=T.createTreeWalker(T,129);function X(e,t){if(!R(e)||!e.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==C?C.createHTML(t):t}const Y=(e,t)=>{const s=e.length-1,i=[];let r,n=2===t?"<svg>":3===t?"<math>":"",o=O;for(let t=0;t<s;t++){const s=e[t];let a,l,c=-1,d=0;for(;d<s.length&&(o.lastIndex=d,l=o.exec(s),null!==l);)d=o.lastIndex,o===O?"!--"===l[1]?o=D:void 0!==l[1]?o=V:void 0!==l[2]?(F.test(l[2])&&(r=RegExp("</"+l[2],"g")),o=U):void 0!==l[3]&&(o=U):o===U?">"===l[0]?(o=r??O,c=-1):void 0===l[1]?c=-2:(c=o.lastIndex-l[2].length,a=l[1],o=void 0===l[3]?U:'"'===l[3]?W:j):o===W||o===j?o=U:o===D||o===V?o=O:(o=U,r=void 0);const h=o===U&&e[t+1].startsWith("/>")?" ":"";n+=o===O?s+P:c>=0?(i.push(a),s.slice(0,c)+E+s.slice(c)+L+h):s+L+(-2===c?t:h)}return[X(e,n+(e[s]||"<?>")+(2===t?"</svg>":3===t?"</math>":"")),i]};class Q{constructor({strings:e,_$litType$:t},s){let i;this.parts=[];let r=0,n=0;const o=e.length-1,a=this.parts,[l,c]=Y(e,t);if(this.el=Q.createElement(l,s),J.currentNode=this.el.content,2===t||3===t){const e=this.el.content.firstChild;e.replaceWith(...e.childNodes)}for(;null!==(i=J.nextNode())&&a.length<o;){if(1===i.nodeType){if(i.hasAttributes())for(const e of i.getAttributeNames())if(e.endsWith(E)){const t=c[n++],s=i.getAttribute(e).split(L),o=/([.?@])?(.*)/.exec(t);a.push({type:1,index:r,name:o[2],strings:s,ctor:"."===o[1]?re:"?"===o[1]?ne:"@"===o[1]?oe:ie}),i.removeAttribute(e)}else e.startsWith(L)&&(a.push({type:6,index:r}),i.removeAttribute(e));if(F.test(i.tagName)){const e=i.textContent.split(L),t=e.length-1;if(t>0){i.textContent=S?S.emptyScript:"";for(let s=0;s<t;s++)i.append(e[s],z()),J.nextNode(),a.push({type:2,index:++r});i.append(e[t],z())}}}else if(8===i.nodeType)if(i.data===M)a.push({type:2,index:r});else{let e=-1;for(;-1!==(e=i.data.indexOf(L,e+1));)a.push({type:7,index:r}),e+=L.length-1}r++}}static createElement(e,t){const s=T.createElement("template");return s.innerHTML=e,s}}function ee(e,t,s=e,i){if(t===q)return t;let r=void 0!==i?s._$Co?.[i]:s._$Cl;const n=H(t)?void 0:t._$litDirective$;return r?.constructor!==n&&(r?._$AO?.(!1),void 0===n?r=void 0:(r=new n(e),r._$AT(e,s,i)),void 0!==i?(s._$Co??=[])[i]=r:s._$Cl=r),void 0!==r&&(t=ee(e,r._$AS(e,t.values),r,i)),t}class te{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){const{el:{content:t},parts:s}=this._$AD,i=(e?.creationScope??T).importNode(t,!0);J.currentNode=i;let r=J.nextNode(),n=0,o=0,a=s[0];for(;void 0!==a;){if(n===a.index){let t;2===a.type?t=new se(r,r.nextSibling,this,e):1===a.type?t=new a.ctor(r,a.name,a.strings,this,e):6===a.type&&(t=new ae(r,this,e)),this._$AV.push(t),a=s[++o]}n!==a?.index&&(r=J.nextNode(),n++)}return J.currentNode=T,i}p(e){let t=0;for(const s of this._$AV)void 0!==s&&(void 0!==s.strings?(s._$AI(e,s,t),t+=s.strings.length-2):s._$AI(e[t])),t++}}class se{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,s,i){this.type=2,this._$AH=G,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=s,this.options=i,this._$Cv=i?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode;const t=this._$AM;return void 0!==t&&11===e?.nodeType&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=ee(this,e,t),H(e)?e===G||null==e||""===e?(this._$AH!==G&&this._$AR(),this._$AH=G):e!==this._$AH&&e!==q&&this._(e):void 0!==e._$litType$?this.$(e):void 0!==e.nodeType?this.T(e):(e=>R(e)||"function"==typeof e?.[Symbol.iterator])(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==G&&H(this._$AH)?this._$AA.nextSibling.data=e:this.T(T.createTextNode(e)),this._$AH=e}$(e){const{values:t,_$litType$:s}=e,i="number"==typeof s?this._$AC(e):(void 0===s.el&&(s.el=Q.createElement(X(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===i)this._$AH.p(t);else{const e=new te(i,this),s=e.u(this.options);e.p(t),this.T(s),this._$AH=e}}_$AC(e){let t=K.get(e.strings);return void 0===t&&K.set(e.strings,t=new Q(e)),t}k(e){R(this._$AH)||(this._$AH=[],this._$AR());const t=this._$AH;let s,i=0;for(const r of e)i===t.length?t.push(s=new se(this.O(z()),this.O(z()),this,this.options)):s=t[i],s._$AI(r),i++;i<t.length&&(this._$AR(s&&s._$AB.nextSibling,i),t.length=i)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){const t=A(e).nextSibling;A(e).remove(),e=t}}setConnected(e){void 0===this._$AM&&(this._$Cv=e,this._$AP?.(e))}}class ie{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,s,i,r){this.type=1,this._$AH=G,this._$AN=void 0,this.element=e,this.name=t,this._$AM=i,this.options=r,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=G}_$AI(e,t=this,s,i){const r=this.strings;let n=!1;if(void 0===r)e=ee(this,e,t,0),n=!H(e)||e!==this._$AH&&e!==q,n&&(this._$AH=e);else{const i=e;let o,a;for(e=r[0],o=0;o<r.length-1;o++)a=ee(this,i[s+o],t,o),a===q&&(a=this._$AH[o]),n||=!H(a)||a!==this._$AH[o],a===G?e=G:e!==G&&(e+=(a??"")+r[o+1]),this._$AH[o]=a}n&&!i&&this.j(e)}j(e){e===G?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}}class re extends ie{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===G?void 0:e}}class ne extends ie{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==G)}}class oe extends ie{constructor(e,t,s,i,r){super(e,t,s,i,r),this.type=5}_$AI(e,t=this){if((e=ee(this,e,t,0)??G)===q)return;const s=this._$AH,i=e===G&&s!==G||e.capture!==s.capture||e.once!==s.once||e.passive!==s.passive,r=e!==G&&(s===G||i);i&&this.element.removeEventListener(this.name,this,s),r&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}}class ae{constructor(e,t,s){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=s}get _$AU(){return this._$AM._$AU}_$AI(e){ee(this,e)}}const le=k.litHtmlPolyfillSupport;le?.(Q,se),(k.litHtmlVersions??=[]).push("3.3.3");const ce=globalThis;class de extends y{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){const t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=((e,t,s)=>{const i=s?.renderBefore??t;let r=i._$litPart$;if(void 0===r){const e=s?.renderBefore??null;i._$litPart$=r=new se(t.insertBefore(z(),e),e,void 0,s??{})}return r._$AI(e),r})(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return q}}de._$litElement$=!0,de.finalized=!0,ce.litElementHydrateSupport?.({LitElement:de});const he=ce.litElementPolyfillSupport;he?.({LitElement:de}),(ce.litElementVersions??=[]).push("4.2.2");const pe=e=>(t,s)=>{void 0!==s?s.addInitializer(()=>{customElements.define(e,t)}):customElements.define(e,t)},ue={attribute:!0,type:String,converter:b,reflect:!1,hasChanged:$},me=(e=ue,t,s)=>{const{kind:i,metadata:r}=s;let n=globalThis.litPropertyMetadata.get(r);if(void 0===n&&globalThis.litPropertyMetadata.set(r,n=new Map),"setter"===i&&((e=Object.create(e)).wrapped=!0),n.set(s.name,e),"accessor"===i){const{name:i}=s;return{set(s){const r=t.get.call(this);t.set.call(this,s),this.requestUpdate(i,r,e,!0,s)},init(t){return void 0!==t&&this.C(i,void 0,e,t),t}}}if("setter"===i){const{name:i}=s;return function(s){const r=this[i];t.call(this,s),this.requestUpdate(i,r,e,!0,s)}}throw Error("Unsupported decorator location: "+i)};function ge(e){return(t,s)=>"object"==typeof s?me(e,t,s):((e,t,s)=>{const i=t.hasOwnProperty(s);return t.constructor.createProperty(s,e),i?Object.getOwnPropertyDescriptor(t,s):void 0})(e,t,s)}function ve(e){return ge({...e,state:!0,attribute:!1})}function fe(e,t){return(t,s,i)=>((e,t,s)=>(s.configurable=!0,s.enumerable=!0,Reflect.decorate&&"object"!=typeof t&&Object.defineProperty(e,t,s),s))(t,s,{get(){return(t=>t.renderRoot?.querySelector(e)??null)(this)}})}const _e="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z",we="M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7Z",be="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z",$e="M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21",xe="M21,17H3V5H21M21,3H3A2,2 0 0,0 1,5V17A2,2 0 0,0 3,19H8V21H16V19H21A2,2 0 0,0 23,17V5A2,2 0 0,0 21,3Z",ye="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",ke="M11.64 5.93H13.07V10.21H11.64M15.57 5.93H17V10.21H15.57M7 2L3.43 5.57V18.43H7.71V22L11.29 18.43H14.14L20.57 12V2M19.14 11.29L16.29 14.14H13.43L10.93 16.64V14.14H7.71V3.43H19.14Z",Ae="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z",Se="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z",Ce="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",Ee="M8,5.14V19.14L19,12.14L8,5.14Z",Le="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",Me="M12,8A4,4 0 0,0 8,12A4,4 0 0,0 12,16A4,4 0 0,0 16,12A4,4 0 0,0 12,8Z",Pe="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z",Te="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z",ze="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",He="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z",Re="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",Ne="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";function Oe(e,t="flag"){return I`<svg class=${t} viewBox="0 0 24 24" aria-hidden="true">
+    ${Z`<path fill="currentColor" d=${e}></path>`}
+  </svg>`}function De(e){return e.length<=8?e:e.replace(/\s+(HD|SD|UHD)$/i,"").slice(0,10)}function Ve(e){return e?e.logo?I`<div class="badge" title=${e.name}>
       <img
-        src=${t.logo}
-        alt=${t.name}
+        src=${e.logo}
+        alt=${e.name}
         loading="lazy"
         referrerpolicy="no-referrer"
-        @error=${e=>{const i=e.target.parentElement;i&&(i.textContent=Tt(t.name))}}
+        @error=${t=>{const s=t.target.parentElement;s&&(s.textContent=De(e.name))}}
       />
-    </div>`:B`<div class="badge" title=${t.name}>${Tt(t.name)}</div>`:B`<div class="badge"></div>`}function Lt(t){if(!t)return G;const e=[];return"recording"===t.rec?e.push(B`<span class="rec-dot" title="REC"></span>`):("scheduled"===t.rec||t.once)&&e.push(B`<span class="rec-dot scheduled"></span>`),t.series&&!t.rec&&e.push(Pt(bt,"flag series")),t.fav&&e.push(Pt(wt,"flag fav")),t.rem&&e.push(Pt(xt,"flag rem")),e.length?B`<span class="flags">${e}</span>`:G}const Ht={now_title:"Läuft gerade",for_you_title:"Läuft gerade für dich",next_title:"Als Nächstes",epg_title:"TV-Programm",after:"Danach",then:"Danach",left:"noch {d}",starts_in:"in {d}",since:"seit {t}",live_since:"live seit {t} · {d}",viewers:"{n} Zuschauer",min:"{n} Min.",hours:"{h} Std.",hours_min:"{h} Std. {m} Min.",today:"Heute",tomorrow:"Morgen",yesterday:"Gestern",now:"Jetzt",favorite:"Favorit",series:"Serie aufnehmen",record:"Aufnehmen",remind:"Erinnern",recording:"Aufnahme läuft",scheduled:"Aufnahme geplant",cancel_timer:"Aufnahme löschen",dedup:"Wiederholungen erkennen",dedup_subtitle:"am Episodentitel",dedup_description:"an der Beschreibung",dedup_episode:"an Staffel und Folge",dedup_off:"aus – jede Ausstrahlung aufnehmen",switch_on_tv:"Am TV einschalten",close:"Schließen",nothing_now:"Gerade läuft keine deiner Favoriten.",upcoming_favorites:"Später für dich",running_favorites:"Jetzt für dich",twitch_live:"Live auf Twitch",no_data:"Keine Programmdaten",not_loaded:"TV Planner ist nicht eingerichtet.",read_only:"Nur Administratoren können das ändern.",error:"Fehler",loading:"Lade …",search:"Suchen",no_results:"Nichts gefunden",episode:"Folge",e_title:"Titel",e_mode:"Anzeige",e_mode_channels:"Alle Sender",e_mode_for_you:"Für dich (Favoriten + Twitch)",e_channels:"Sender (leer = alle, Reihenfolge per Pfeilen)",e_max_items:"Max. Einträge",e_show_progress:"Fortschritt anzeigen",e_show_next:"Nächste Sendung anzeigen",e_hours_ahead:"Favoriten der nächsten Stunden",e_media_player:"Fernseher (zum Umschalten)",e_tap_action:"Antippen",e_tap_details:"Details öffnen",e_tap_switch:"Am TV einschalten",e_tap_none:"Nichts",e_twitch:"Twitch-Streamer einbeziehen",e_twitch_entities:"Twitch-Sensoren (Reihenfolge = Liste)",e_twitch_todo:"… oder Reihenfolge aus Aufgabenliste",e_twitch_sort:"Sortierung",e_sort_list:"Wie in der Liste",e_sort_viewers:"Zuschauer",e_sort_started:"Live seit",e_sort_name:"Name",e_twitch_max:"Nur die ersten X Streamer",e_times:"Zeitpunkte (next, HH:MM)",e_hour_width:"Breite pro Stunde (px)",e_row_height:"Zeilenhöhe (px)",e_height:"Höhe (px, 0 = automatisch)",e_show_preview:"Vorschau oben anzeigen",e_days:"Tage",e_all:"Alle",e_none:"Keine"},zt={now_title:"On now",for_you_title:"On now for you",next_title:"Up next",epg_title:"TV guide",after:"Next",then:"Then",left:"{d} left",starts_in:"in {d}",since:"since {t}",live_since:"live since {t} · {d}",viewers:"{n} viewers",min:"{n} min",hours:"{h} h",hours_min:"{h} h {m} min",today:"Today",tomorrow:"Tomorrow",yesterday:"Yesterday",now:"Now",favorite:"Favorite",series:"Record series",record:"Record",remind:"Remind me",recording:"Recording",scheduled:"Recording scheduled",cancel_timer:"Delete recording",dedup:"Detect repeats",dedup_subtitle:"by episode title",dedup_description:"by description",dedup_episode:"by season and episode",dedup_off:"off – record every airing",switch_on_tv:"Switch on TV",close:"Close",nothing_now:"None of your favorites is on right now.",upcoming_favorites:"Later for you",running_favorites:"On now for you",twitch_live:"Live on Twitch",no_data:"No programme data",not_loaded:"TV Planner is not set up.",read_only:"Only administrators can change this.",error:"Error",loading:"Loading …",search:"Search",no_results:"Nothing found",episode:"Episode",e_title:"Title",e_mode:"Show",e_mode_channels:"All channels",e_mode_for_you:"For you (favorites + Twitch)",e_channels:"Channels (empty = all, order with the arrows)",e_max_items:"Max. items",e_show_progress:"Show progress",e_show_next:"Show next programme",e_hours_ahead:"Favorites of the next hours",e_media_player:"TV (to switch channels)",e_tap_action:"Tap",e_tap_details:"Open details",e_tap_switch:"Switch on TV",e_tap_none:"Nothing",e_twitch:"Include Twitch streamers",e_twitch_entities:"Twitch sensors (order = list)",e_twitch_todo:"… or order from a to-do list",e_twitch_sort:"Sort by",e_sort_list:"List order",e_sort_viewers:"Viewers",e_sort_started:"Live since",e_sort_name:"Name",e_twitch_max:"Only the first X streamers",e_times:"Times (next, HH:MM)",e_hour_width:"Width per hour (px)",e_row_height:"Row height (px)",e_height:"Height (px, 0 = automatic)",e_show_preview:"Show preview on top",e_days:"Days",e_all:"All",e_none:"None"};function Ot(t,e,i={}){let s=("de"===(t?.locale?.language||t?.language||"en").slice(0,2)?Ht:zt)[e]??zt[e]??e;for(const[t,e]of Object.entries(i))s=s.replace(`{${t}}`,String(e));return s}const Nt=a`
+    </div>`:I`<div class="badge" title=${e.name}>${De(e.name)}</div>`:I`<div class="badge"></div>`}function Ue(e){if(!e)return G;const t=[];return"recording"===e.rec?t.push(I`<span class="rec-dot" title="REC"></span>`):("scheduled"===e.rec||e.once)&&t.push(I`<span class="rec-dot scheduled"></span>`),e.series&&!e.rec&&t.push(Oe(be,"flag series")),e.fav&&t.push(Oe(_e,"flag fav")),e.rem&&t.push(Oe($e,"flag rem")),t.length?I`<span class="flags">${t}</span>`:G}const je={now_title:"Läuft gerade",for_you_title:"Läuft gerade für dich",next_title:"Als Nächstes",epg_title:"TV-Programm",after:"Danach",then:"Danach",left:"noch {d}",starts_in:"in {d}",since:"seit {t}",live_since:"live seit {t} · {d}",viewers:"{n} Zuschauer",min:"{n} Min.",hours:"{h} Std.",hours_min:"{h} Std. {m} Min.",today:"Heute",tomorrow:"Morgen",yesterday:"Gestern",now:"Jetzt",favorite:"Favorit",series:"Serie aufnehmen",record:"Aufnehmen",remind:"Erinnern",recording:"Aufnahme läuft",scheduled:"Aufnahme geplant",cancel_timer:"Aufnahme löschen",dedup:"Wiederholungen erkennen",dedup_subtitle:"am Episodentitel",dedup_description:"an der Beschreibung",dedup_episode:"an Staffel und Folge",dedup_off:"aus – jede Ausstrahlung aufnehmen",switch_on_tv:"Am TV einschalten",close:"Schließen",nothing_now:"Gerade läuft keine deiner Favoriten.",upcoming_favorites:"Später für dich",running_favorites:"Jetzt für dich",twitch_live:"Live auf Twitch",no_data:"Keine Programmdaten",not_loaded:"TV Planner ist nicht eingerichtet.",read_only:"Nur Administratoren können das ändern.",error:"Fehler",loading:"Lade …",search:"Suchen",no_results:"Nichts gefunden",episode:"Folge",rec_title:"Aufnahmen",rec_all:"Alle",rec_series:"Serien",rec_movies:"Filme",rec_shows:"Sendungen",rec_new:"Neu",rec_planned:"Geplant",rec_failed:"Fehler",rec_folders:"{n} Ordner · {m} Folgen",rec_count_movies:"{n} Filme",rec_count_shows:"{n} Sendungen",rec_episodes:"{n} Folgen",rec_one_episode:"1 Folge",rec_n_new:"{n} neu",rec_new_badge:"neu",rec_last:"zuletzt {d}",rec_recording_now:"Nimmt gerade auf: {t}",rec_stop:"Stoppen",rec_stop_confirm:"Aufnahme jetzt beenden? Das bisher Aufgenommene bleibt erhalten.",rec_group_rule:"Ordner: Serienregel",rec_group_title:"Ordner: Titel",rec_back:"Aufnahmen",rec_mark_all:"Alle als gesehen",rec_mark_seen:"Als gesehen",rec_mark_new:"Als neu",rec_seen:"gesehen",rec_play_on:"Abspielen auf {p}",rec_playing:"Läuft auf {p}",rec_no_players:"Kein DLNA-Abspielgerät gefunden",rec_next:"Nächste Aufnahme: {d}",rec_more_planned:"+ {n} weitere geplant",rec_series_active:"Serienaufnahme aktiv",rec_series_rules:"Serienaufnahmen",rec_all_channels:"alle Sender",rec_not_on_recorder:"nicht in Tvheadend angelegt",rec_external_rule:"in Tvheadend angelegt",rec_stop_series:"Serienaufnahme beenden",rec_stop_series_confirm:"Serienaufnahme „{t}“ beenden? Aufgenommene Folgen bleiben erhalten.",rec_nothing_planned:"Keine Aufnahmen geplant.",rec_empty:"Noch keine Aufnahmen auf dem Medienserver.",rec_no_new:"Keine neuen Aufnahmen.",rec_no_failed:"Keine fehlgeschlagenen Aufnahmen in den letzten 14 Tagen.",rec_not_configured:"Kein Medienserver eingestellt. Einstellungen → Geräte & Dienste → TV Planner → Konfigurieren → Aufnahmen.",rec_server_error:"Medienserver nicht erreichbar: {e}",rec_log_error:"Tvheadend nicht erreichbar, Angaben fehlen: {e}",rec_refresh:"Neu laden",e_title:"Titel",e_mode:"Anzeige",e_mode_channels:"Alle Sender",e_mode_for_you:"Für dich (Favoriten + Twitch)",e_channels:"Sender (leer = alle, Reihenfolge per Pfeilen)",e_max_items:"Max. Einträge",e_show_progress:"Fortschritt anzeigen",e_show_next:"Nächste Sendung anzeigen",e_hours_ahead:"Favoriten der nächsten Stunden",e_media_player:"Fernseher (zum Umschalten)",e_tap_action:"Antippen",e_tap_details:"Details öffnen",e_tap_switch:"Am TV einschalten",e_tap_none:"Nichts",e_twitch:"Twitch-Streamer einbeziehen",e_twitch_entities:"Twitch-Sensoren (Reihenfolge = Liste)",e_twitch_todo:"… oder Reihenfolge aus Aufgabenliste",e_twitch_sort:"Sortierung",e_sort_list:"Wie in der Liste",e_sort_viewers:"Zuschauer",e_sort_started:"Live seit",e_sort_name:"Name",e_twitch_max:"Nur die ersten X Streamer",e_times:"Zeitpunkte (next, HH:MM)",e_hour_width:"Breite pro Stunde (px)",e_row_height:"Zeilenhöhe (px)",e_height:"Höhe (px, 0 = automatisch)",e_show_preview:"Vorschau oben anzeigen",e_days:"Tage",e_all:"Alle",e_none:"Keine",e_show_scheduled:"Reiter „Geplant“ anzeigen",e_show_failed:"Reiter „Fehler“ anzeigen",e_group_by:"Ordner bilden nach",e_group_rule:"Serienregel",e_group_title:"Titel",e_players:"Abspielgeräte (leer = alle DLNA-Geräte)"},We={now_title:"On now",for_you_title:"On now for you",next_title:"Up next",epg_title:"TV guide",after:"Next",then:"Then",left:"{d} left",starts_in:"in {d}",since:"since {t}",live_since:"live since {t} · {d}",viewers:"{n} viewers",min:"{n} min",hours:"{h} h",hours_min:"{h} h {m} min",today:"Today",tomorrow:"Tomorrow",yesterday:"Yesterday",now:"Now",favorite:"Favorite",series:"Record series",record:"Record",remind:"Remind me",recording:"Recording",scheduled:"Recording scheduled",cancel_timer:"Delete recording",dedup:"Detect repeats",dedup_subtitle:"by episode title",dedup_description:"by description",dedup_episode:"by season and episode",dedup_off:"off – record every airing",switch_on_tv:"Switch on TV",close:"Close",nothing_now:"None of your favorites is on right now.",upcoming_favorites:"Later for you",running_favorites:"On now for you",twitch_live:"Live on Twitch",no_data:"No programme data",not_loaded:"TV Planner is not set up.",read_only:"Only administrators can change this.",error:"Error",loading:"Loading …",search:"Search",no_results:"Nothing found",episode:"Episode",rec_title:"Recordings",rec_all:"All",rec_series:"Series",rec_movies:"Movies",rec_shows:"Shows",rec_new:"New",rec_planned:"Scheduled",rec_failed:"Failed",rec_folders:"{n} folders · {m} episodes",rec_count_movies:"{n} movies",rec_count_shows:"{n} shows",rec_episodes:"{n} episodes",rec_one_episode:"1 episode",rec_n_new:"{n} new",rec_new_badge:"new",rec_last:"last {d}",rec_recording_now:"Recording now: {t}",rec_stop:"Stop",rec_stop_confirm:"Stop this recording now? What was recorded so far is kept.",rec_group_rule:"Folders: series rule",rec_group_title:"Folders: title",rec_back:"Recordings",rec_mark_all:"Mark all as seen",rec_mark_seen:"Mark as seen",rec_mark_new:"Mark as new",rec_seen:"seen",rec_play_on:"Play on {p}",rec_playing:"Playing on {p}",rec_no_players:"No DLNA player found",rec_next:"Next recording: {d}",rec_more_planned:"+ {n} more scheduled",rec_series_active:"Series recording active",rec_series_rules:"Series recordings",rec_all_channels:"all channels",rec_not_on_recorder:"not created on Tvheadend",rec_external_rule:"created in Tvheadend",rec_stop_series:"Stop series recording",rec_stop_series_confirm:'Stop the series recording "{t}"? Recorded episodes are kept.',rec_nothing_planned:"No recordings scheduled.",rec_empty:"No recordings on the media server yet.",rec_no_new:"No new recordings.",rec_no_failed:"No failed recordings in the last 14 days.",rec_not_configured:"No media server set. Settings → Devices & services → TV Planner → Configure → Recordings.",rec_server_error:"Media server not reachable: {e}",rec_log_error:"Tvheadend not reachable, details are missing: {e}",rec_refresh:"Reload",e_title:"Title",e_mode:"Show",e_mode_channels:"All channels",e_mode_for_you:"For you (favorites + Twitch)",e_channels:"Channels (empty = all, order with the arrows)",e_max_items:"Max. items",e_show_progress:"Show progress",e_show_next:"Show next programme",e_hours_ahead:"Favorites of the next hours",e_media_player:"TV (to switch channels)",e_tap_action:"Tap",e_tap_details:"Open details",e_tap_switch:"Switch on TV",e_tap_none:"Nothing",e_twitch:"Include Twitch streamers",e_twitch_entities:"Twitch sensors (order = list)",e_twitch_todo:"… or order from a to-do list",e_twitch_sort:"Sort by",e_sort_list:"List order",e_sort_viewers:"Viewers",e_sort_started:"Live since",e_sort_name:"Name",e_twitch_max:"Only the first X streamers",e_times:"Times (next, HH:MM)",e_hour_width:"Width per hour (px)",e_row_height:"Row height (px)",e_height:"Height (px, 0 = automatic)",e_show_preview:"Show preview on top",e_days:"Days",e_all:"All",e_none:"None",e_show_scheduled:'Show the "Scheduled" tab',e_show_failed:'Show the "Failed" tab',e_group_by:"Build folders by",e_group_rule:"Series rule",e_group_title:"Title",e_players:"Players (empty = all DLNA players)"};function Fe(e,t,s={}){let i=("de"===(e?.locale?.language||e?.language||"en").slice(0,2)?je:We)[t]??We[t]??t;for(const[e,t]of Object.entries(s))i=i.replace(`{${e}}`,String(t));return i}const Be=a`
   :host {
     --tvp-accent: var(--primary-color, #03a9f4);
     --tvp-fav: var(--tv-planner-favorite-color, #ff5c7a);
@@ -156,303 +156,303 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
   .clickable {
     cursor: pointer;
   }
-`,Rt=new Map;function Ut(t){return t.locale?.language||t.language||"en"}function Dt(t,e){const i=function(t){if("server"===t.locale?.time_zone)return t.config.time_zone}(t),s="12"===t.locale?.time_format||"24"!==t.locale?.time_format&&void 0,r=`${Ut(t)}|${i}|${s}|${JSON.stringify(e)}`;let n=Rt.get(r);return n||(n=new Intl.DateTimeFormat(Ut(t),{...e,timeZone:i,hour12:s}),Rt.set(r,n)),n}function Vt(t,e){return Dt(t,{hour:"2-digit",minute:"2-digit"}).format(1e3*e)}function jt(t,e){const i=Dt(t,{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}),s={};for(const t of i.formatToParts(1e3*e))"literal"!==t.type&&(s[t.type]=Number(t.value));return 24===s.hour&&(s.hour=0),s}function Wt(t,e){const i=jt(t,e);return Date.UTC(i.year,i.month-1,i.day,i.hour,i.minute,i.second)/1e3-Math.floor(e)}function Ft(t,e,i=0){const s=jt(t,e),r=Date.UTC(s.year,s.month-1,s.day+i)/1e3;let n=r-Wt(t,r);return n=r-Wt(t,n),n}function It(t,e,i){const[s,r]=i.split(":").map(t=>Number(t)),n=jt(t,e),o=Date.UTC(n.year,n.month-1,n.day,s||0,r||0)/1e3;let a=o-Wt(t,o);return a=o-Wt(t,a),a}function Bt(t,e){const i=Math.max(0,Math.round(e/60));if(i<60)return Ot(t,"min",{n:i});const s=Math.floor(i/60),r=i%60;return r?Ot(t,"hours_min",{h:s,m:r}):Ot(t,"hours",{h:s})}function Zt(t,e,i){const s=Ft(t,i),r=Ft(t,e),n=Math.round((r-s)/86400);return 0===n?Ot(t,"today"):1===n?Ot(t,"tomorrow"):-1===n?Ot(t,"yesterday"):function(t,e){return Dt(t,{weekday:"short",day:"numeric",month:"numeric"}).format(1e3*e)}(t,e)}function qt(){return Math.floor(Date.now()/1e3)}const Gt=new WeakMap;class Jt{static get(t){let e=Gt.get(t.connection);return e||(e=new Jt(t),Gt.set(t.connection,e)),e.hass=t,e}constructor(t){this.cache=new Map,this.listeners=new Set,this.version=0,this.hass=t}listen(t){return this.listeners.add(t),this.ensureSubscription(),()=>{this.listeners.delete(t)}}ensureSubscription(){this.unsubscribe||(this.unsubscribe=this.hass.connection.subscribeMessage(t=>this.changed(t.what),{type:"tv_planner/subscribe"}),this.unsubscribe.catch(()=>{this.unsubscribe=void 0,setTimeout(()=>{this.listeners.size&&this.ensureSubscription()},3e4)}))}changed(t){this.cache.clear(),(t.includes("epg")||t.includes("reload"))&&(this.infoPromise=void 0),t.includes("reload")&&(this.unsubscribe=void 0,setTimeout(()=>{this.ensureSubscription(),this.notify()},3e3)),this.notify()}notify(){this.version++;for(const t of this.listeners)t()}info(){return this.infoPromise||(this.infoPromise=this.hass.callWS({type:"tv_planner/info"}),this.infoPromise.catch(()=>{this.infoPromise=void 0})),this.infoPromise}programmes(t,e){const i=`${t}-${e}`,s=Date.now()/1e3,r=this.cache.get(i);if(r&&s-r.created<300)return r.promise;const n=this.hass.callWS({type:"tv_planner/programmes",start:t,end:e}).then(t=>t.channels);if(n.catch(()=>this.cache.delete(i)),this.cache.set(i,{promise:n,created:s}),this.cache.size>30){const t=[...this.cache.entries()].sort((t,e)=>t[1].created-e[1].created)[0];this.cache.delete(t[0])}return n}detail(t){return this.hass.callWS({type:"tv_planner/programme",programme_id:t})}search(t){return this.hass.callWS({type:"tv_planner/search",query:t,limit:50})}async addRule(t,e,i){const s={type:"tv_planner/rule/add",rule_type:t,programme_id:e};void 0!==i&&(s.channel=i),await this.hass.callWS(s)}async setDedup(t,e){await this.hass.callWS({type:"tv_planner/rule/update",rule_id:t,dedup:e})}async removeRule(t){await this.hass.callWS({type:"tv_planner/rule/remove",rule_id:t})}async removeTimer(t){await this.hass.callWS({type:"tv_planner/timer/remove",uuid:t})}}const Kt=["subtitle","description","episode","off"];function Xt(t,e,i){i.number&&t.callService("media_player","play_media",{entity_id:e,media_content_id:i.number,media_content_type:"channel"})}let Yt=class extends ht{constructor(){super(...arguments),this.busy="",this.error="",this.keyHandler=t=>{"Escape"===t.key&&this.close()}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this.keyHandler),this.load()}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this.keyHandler)}async load(){const t=Jt.get(this.hass);try{[this.detail,this.info]=await Promise.all([t.detail(this.programme.id),t.info()])}catch(t){this.error=t?.message||Ot(this.hass,"error")}}close(){this.remove()}async toggle(t){const e=Jt.get(this.hass),i=this.detail?.f??this.programme.f??{},s=i[t],r={fav:"favorite",series:"series",once:"once",rem:"reminder"}[t];this.busy=t,this.error="";try{s?await e.removeRule(s):"once"===t&&i.dvr?await e.removeTimer(i.dvr):await e.addRule(r,this.programme.id,"fav"===t||"series"===t?null:void 0),this.detail=await e.detail(this.programme.id)}catch(t){this.error=t?.message||Ot(this.hass,"error")}finally{this.busy=""}}async setDedup(t){const e=this.detail?.f?.series;if(!e)return;const i=Jt.get(this.hass);this.busy="dedup",this.error="";try{await i.setDedup(e,t),this.detail=await i.detail(this.programme.id)}catch(t){this.error=t?.message||Ot(this.hass,"error")}finally{this.busy=""}}renderDedup(t){const e=this.detail?.dedup;if(!this.detail?.f?.series||!e)return G;const i=t=>Ot(this.hass,`dedup_${t}`);return B`<div class="dedup">
-      <span class="muted">${Ot(this.hass,"dedup")}</span>
-      ${t?B`<select
-            .value=${e}
+`,Ie=new Map;function Ze(e){return e.locale?.language||e.language||"en"}function qe(e,t){const s=function(e){if("server"===e.locale?.time_zone)return e.config.time_zone}(e),i="12"===e.locale?.time_format||"24"!==e.locale?.time_format&&void 0,r=`${Ze(e)}|${s}|${i}|${JSON.stringify(t)}`;let n=Ie.get(r);return n||(n=new Intl.DateTimeFormat(Ze(e),{...t,timeZone:s,hour12:i}),Ie.set(r,n)),n}function Ge(e,t){return qe(e,{hour:"2-digit",minute:"2-digit"}).format(1e3*t)}function Ke(e,t){const s=qe(e,{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}),i={};for(const e of s.formatToParts(1e3*t))"literal"!==e.type&&(i[e.type]=Number(e.value));return 24===i.hour&&(i.hour=0),i}function Je(e,t){const s=Ke(e,t);return Date.UTC(s.year,s.month-1,s.day,s.hour,s.minute,s.second)/1e3-Math.floor(t)}function Xe(e,t,s=0){const i=Ke(e,t),r=Date.UTC(i.year,i.month-1,i.day+s)/1e3;let n=r-Je(e,r);return n=r-Je(e,n),n}function Ye(e,t,s){const[i,r]=s.split(":").map(e=>Number(e)),n=Ke(e,t),o=Date.UTC(n.year,n.month-1,n.day,i||0,r||0)/1e3;let a=o-Je(e,o);return a=o-Je(e,a),a}function Qe(e,t){const s=Math.max(0,Math.round(t/60));if(s<60)return Fe(e,"min",{n:s});const i=Math.floor(s/60),r=s%60;return r?Fe(e,"hours_min",{h:i,m:r}):Fe(e,"hours",{h:i})}function et(e,t,s){const i=Xe(e,s),r=Xe(e,t),n=Math.round((r-i)/86400);return 0===n?Fe(e,"today"):1===n?Fe(e,"tomorrow"):-1===n?Fe(e,"yesterday"):function(e,t){return qe(e,{weekday:"short",day:"numeric",month:"numeric"}).format(1e3*t)}(e,t)}function tt(){return Math.floor(Date.now()/1e3)}const st=new WeakMap;class it{static get(e){let t=st.get(e.connection);return t||(t=new it(e),st.set(e.connection,t)),t.hass=e,t}constructor(e){this.cache=new Map,this.listeners=new Set,this.version=0,this.hass=e}listen(e){return this.listeners.add(e),this.ensureSubscription(),()=>{this.listeners.delete(e)}}ensureSubscription(){this.unsubscribe||(this.unsubscribe=this.hass.connection.subscribeMessage(e=>this.changed(e.what),{type:"tv_planner/subscribe"}),this.unsubscribe.catch(()=>{this.unsubscribe=void 0,setTimeout(()=>{this.listeners.size&&this.ensureSubscription()},3e4)}))}changed(e){this.cache.clear(),(e.includes("epg")||e.includes("reload"))&&(this.infoPromise=void 0),e.includes("reload")&&(this.unsubscribe=void 0,setTimeout(()=>{this.ensureSubscription(),this.notify()},3e3)),this.notify()}notify(){this.version++;for(const e of this.listeners)e()}info(){return this.infoPromise||(this.infoPromise=this.hass.callWS({type:"tv_planner/info"}),this.infoPromise.catch(()=>{this.infoPromise=void 0})),this.infoPromise}programmes(e,t){const s=`${e}-${t}`,i=Date.now()/1e3,r=this.cache.get(s);if(r&&i-r.created<300)return r.promise;const n=this.hass.callWS({type:"tv_planner/programmes",start:e,end:t}).then(e=>e.channels);if(n.catch(()=>this.cache.delete(s)),this.cache.set(s,{promise:n,created:i}),this.cache.size>30){const e=[...this.cache.entries()].sort((e,t)=>e[1].created-t[1].created)[0];this.cache.delete(e[0])}return n}detail(e){return this.hass.callWS({type:"tv_planner/programme",programme_id:e})}search(e){return this.hass.callWS({type:"tv_planner/search",query:e,limit:50})}async addRule(e,t,s){const i={type:"tv_planner/rule/add",rule_type:e,programme_id:t};void 0!==s&&(i.channel=s),await this.hass.callWS(i)}async setDedup(e,t){await this.hass.callWS({type:"tv_planner/rule/update",rule_id:e,dedup:t})}async removeRule(e){await this.hass.callWS({type:"tv_planner/rule/remove",rule_id:e})}async removeTimer(e){await this.hass.callWS({type:"tv_planner/timer/remove",uuid:e})}async stopTimer(e){await this.hass.callWS({type:"tv_planner/timer/stop",uuid:e})}recordings(e=!1){return this.hass.callWS({type:"tv_planner/recordings",refresh:e})}async setWatched(e,t){await this.hass.callWS({type:"tv_planner/recording/watched",ids:e,watched:t})}}const rt=a`
+  :host {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .panel {
+    position: relative;
+    width: min(560px, calc(100vw - 24px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    background: var(--card-background-color, #1c1d21);
+    border-radius: var(--ha-card-border-radius, 16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  }
+  .close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .image {
+    height: 220px;
+    background-size: cover;
+    background-position: center;
+  }
+  .body {
+    padding: 18px 20px 20px;
+  }
+  .channel {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ch-name {
+    font-weight: 600;
+  }
+  h2 {
+    margin: 6px 0 2px;
+    font-size: 1.4rem;
+    line-height: 1.25;
+    padding-right: 36px;
+  }
+  .subtitle {
+    font-size: 1.02rem;
+    margin-bottom: 4px;
+  }
+  .meta {
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+  .progress.big {
+    height: 5px;
+    margin: 8px 0 12px;
+  }
+  .rec-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px;
+    font-weight: 500;
+  }
+  .desc {
+    line-height: 1.5;
+    margin: 8px 0 16px;
+    white-space: pre-line;
+    color: var(--primary-text-color);
+    opacity: 0.9;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--tvp-line);
+    background: var(--tvp-surface);
+    color: var(--primary-text-color);
+    cursor: pointer;
+  }
+  .action:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .action[aria-pressed="true"].fav {
+    color: var(--tvp-fav);
+    border-color: var(--tvp-fav);
+    background: color-mix(in srgb, var(--tvp-fav) 15%, transparent);
+  }
+  .action[aria-pressed="true"].series {
+    color: var(--tvp-series);
+    border-color: var(--tvp-series);
+    background: color-mix(in srgb, var(--tvp-series) 15%, transparent);
+  }
+  .action[aria-pressed="true"].once {
+    color: var(--tvp-rec);
+    border-color: var(--tvp-rec);
+    background: color-mix(in srgb, var(--tvp-rec) 15%, transparent);
+  }
+  .action[aria-pressed="true"].rem {
+    color: var(--tvp-reminder);
+    border-color: var(--tvp-reminder);
+    background: color-mix(in srgb, var(--tvp-reminder) 15%, transparent);
+  }
+  .action.tv {
+    background: var(--tvp-accent);
+    border-color: var(--tvp-accent);
+    color: var(--text-primary-color, #fff);
+  }
+  .link {
+    border: none;
+    background: none;
+    color: var(--tvp-accent);
+    cursor: pointer;
+    font: inherit;
+    padding: 0 4px;
+  }
+  .small {
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+  .dedup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+  }
+  .dedup select {
+    font: inherit;
+    color: var(--primary-text-color, #e1e1e1);
+    background: var(--tvp-surface);
+    border: 1px solid var(--tvp-line);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .error {
+    color: var(--error-color, #f44336);
+    margin-top: 10px;
+  }
+`,nt=["subtitle","description","episode","off"];function ot(e,t,s){s.number&&e.callService("media_player","play_media",{entity_id:t,media_content_id:s.number,media_content_type:"channel"})}function at(e,t,s,i){const r=document.createElement("tv-planner-details");r.hass=e,r.programme=t,r.channel=s,r.mediaPlayer=i,document.body.appendChild(r)}let lt=class extends de{constructor(){super(...arguments),this.busy="",this.error="",this.keyHandler=e=>{"Escape"===e.key&&this.close()}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this.keyHandler),this.load()}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this.keyHandler)}async load(){const e=it.get(this.hass);try{[this.detail,this.info]=await Promise.all([e.detail(this.programme.id),e.info()])}catch(e){this.error=e?.message||Fe(this.hass,"error")}}close(){this.remove()}async toggle(e){const t=it.get(this.hass),s=this.detail?.f??this.programme.f??{},i=s[e],r={fav:"favorite",series:"series",once:"once",rem:"reminder"}[e];this.busy=e,this.error="";try{i?await t.removeRule(i):"once"===e&&s.dvr?await t.removeTimer(s.dvr):await t.addRule(r,this.programme.id,"fav"===e||"series"===e?null:void 0),this.detail=await t.detail(this.programme.id)}catch(e){this.error=e?.message||Fe(this.hass,"error")}finally{this.busy=""}}async setDedup(e){const t=this.detail?.f?.series;if(!t)return;const s=it.get(this.hass);this.busy="dedup",this.error="";try{await s.setDedup(t,e),this.detail=await s.detail(this.programme.id)}catch(e){this.error=e?.message||Fe(this.hass,"error")}finally{this.busy=""}}renderDedup(e){const t=this.detail?.dedup;if(!this.detail?.f?.series||!t)return G;const s=e=>Fe(this.hass,`dedup_${e}`);return I`<div class="dedup">
+      <span class="muted">${Fe(this.hass,"dedup")}</span>
+      ${e?I`<select
+            .value=${t}
             ?disabled=${!!this.busy}
-            @change=${t=>this.setDedup(t.target.value)}
+            @change=${e=>this.setDedup(e.target.value)}
           >
-            ${Kt.map(t=>B`<option value=${t} ?selected=${t===e}>${i(t)}</option>`)}
-          </select>`:B`<span>${i(e)}</span>`}
-    </div>`}async cancelTimer(){const t=this.detail?.f?.dvr;if(t){this.busy="timer";try{await Jt.get(this.hass).removeTimer(t),this.detail=await Jt.get(this.hass).detail(this.programme.id)}catch(t){this.error=t?.message||Ot(this.hass,"error")}finally{this.busy=""}}}render(){const t=this.detail??this.programme,e=this.detail?.channel??this.channel,i=qt(),s=t.s<=i&&t.e>i,r=t.e<=i,n=this.detail?.f??t.f??{},o=this.info?.can_edit??!1,a=!!this.detail?.can_record&&!r,l=[t.ep,...(t.c??[]).slice(0,3),Bt(this.hass,t.e-t.s)].filter(Boolean);return B`
+            ${nt.map(e=>I`<option value=${e} ?selected=${e===t}>${s(e)}</option>`)}
+          </select>`:I`<span>${s(t)}</span>`}
+    </div>`}async cancelTimer(){const e=this.detail?.f?.dvr;if(e){this.busy="timer";try{await it.get(this.hass).removeTimer(e),this.detail=await it.get(this.hass).detail(this.programme.id)}catch(e){this.error=e?.message||Fe(this.hass,"error")}finally{this.busy=""}}}render(){const e=this.detail??this.programme,t=this.detail?.channel??this.channel,s=tt(),i=e.s<=s&&e.e>s,r=e.e<=s,n=this.detail?.f??e.f??{},o=this.info?.can_edit??!1,a=!!this.detail?.can_record&&!r,l=[e.ep,...(e.c??[]).slice(0,3),Qe(this.hass,e.e-e.s)].filter(Boolean);return I`
       <div class="backdrop" @click=${()=>this.close()}></div>
-      <div class="panel" role="dialog" aria-modal="true" aria-label=${t.t}>
-        <button class="close" @click=${()=>this.close()} aria-label=${Ot(this.hass,"close")}>
-          ${Pt($t,"icon")}
+      <div class="panel" role="dialog" aria-modal="true" aria-label=${e.t}>
+        <button class="close" @click=${()=>this.close()} aria-label=${Fe(this.hass,"close")}>
+          ${Oe(ye,"icon")}
         </button>
-        ${t.img?B`<div class="image" style="background-image:url('${t.img}')"></div>`:G}
+        ${e.img?I`<div class="image" style="background-image:url('${e.img}')"></div>`:G}
         <div class="body">
           <div class="channel">
-            ${Mt(e)}
+            ${Ve(t)}
             <div>
-              <div class="ch-name">${e?.name??""}</div>
+              <div class="ch-name">${t?.name??""}</div>
               <div class="muted">
-                ${Zt(this.hass,t.s,i)}, ${Vt(this.hass,t.s)} –
-                ${Vt(this.hass,t.e)}
+                ${et(this.hass,e.s,s)}, ${Ge(this.hass,e.s)} –
+                ${Ge(this.hass,e.e)}
               </div>
             </div>
           </div>
-          <h2>${t.t}</h2>
-          ${t.st?B`<div class="subtitle">${t.st}</div>`:G}
+          <h2>${e.t}</h2>
+          ${e.st?I`<div class="subtitle">${e.st}</div>`:G}
           <div class="meta muted">${l.join(" · ")}</div>
-          ${s?B`<div class="progress big">
-                <div style="width:${(i-t.s)/(t.e-t.s)*100}%"></div>
+          ${i?I`<div class="progress big">
+                <div style="width:${(s-e.s)/(e.e-e.s)*100}%"></div>
               </div>`:G}
-          ${n.rec?B`<div class="rec-state">
+          ${n.rec?I`<div class="rec-state">
                 <span class="rec-dot ${"scheduled"===n.rec?"scheduled":""}"></span>
-                ${Ot(this.hass,"recording"===n.rec?"recording":"scheduled")}
-                ${o&&n.dvr&&!n.once&&!n.series?B`<button class="link" @click=${()=>this.cancelTimer()}>
-                      ${Ot(this.hass,"cancel_timer")}
+                ${Fe(this.hass,"recording"===n.rec?"recording":"scheduled")}
+                ${o&&n.dvr&&!n.once&&!n.series?I`<button class="link" @click=${()=>this.cancelTimer()}>
+                      ${Fe(this.hass,"cancel_timer")}
                     </button>`:G}
               </div>`:G}
-          ${this.detail?.d?B`<p class="desc">${this.detail.d}</p>`:G}
+          ${this.detail?.d?I`<p class="desc">${this.detail.d}</p>`:G}
           <div class="actions">
-            ${this.action("fav",wt,Ot(this.hass,"favorite"),!!n.fav,o)}
-            ${this.info?.dvr?B`${this.action("series",bt,Ot(this.hass,"series"),!!n.series,o&&!!this.detail?.can_record)}
-                ${this.action("once",_t,Ot(this.hass,"record"),!!n.once||!!n.rec&&!n.series,o&&a)}`:G}
-            ${r?G:this.action("rem",xt,Ot(this.hass,"remind"),!!n.rem,o)}
-            ${this.mediaPlayer&&e?.number?B`<button
+            ${this.action("fav",_e,Fe(this.hass,"favorite"),!!n.fav,o)}
+            ${this.info?.dvr?I`${this.action("series",be,Fe(this.hass,"series"),!!n.series,o&&!!this.detail?.can_record)}
+                ${this.action("once",we,Fe(this.hass,"record"),!!n.once||!!n.rec&&!n.series,o&&a)}`:G}
+            ${r?G:this.action("rem",$e,Fe(this.hass,"remind"),!!n.rem,o)}
+            ${this.mediaPlayer&&t?.number?I`<button
                   class="action tv"
-                  @click=${()=>{Xt(this.hass,this.mediaPlayer,e),this.close()}}
+                  @click=${()=>{ot(this.hass,this.mediaPlayer,t),this.close()}}
                 >
-                  ${Pt(yt,"icon")}<span>${Ot(this.hass,"switch_on_tv")}</span>
+                  ${Oe(xe,"icon")}<span>${Fe(this.hass,"switch_on_tv")}</span>
                 </button>`:G}
           </div>
           ${this.renderDedup(o)}
-          ${!o&&this.info?B`<div class="muted small">${Ot(this.hass,"read_only")}</div>`:G}
-          ${this.error?B`<div class="error">${this.error}</div>`:G}
+          ${!o&&this.info?I`<div class="muted small">${Fe(this.hass,"read_only")}</div>`:G}
+          ${this.error?I`<div class="error">${this.error}</div>`:G}
         </div>
       </div>
-    `}action(t,e,i,s,r){return B`<button
-      class="action ${t}"
-      aria-pressed=${s?"true":"false"}
+    `}action(e,t,s,i,r){return I`<button
+      class="action ${e}"
+      aria-pressed=${i?"true":"false"}
       ?disabled=${!r||!!this.busy}
-      @click=${()=>this.toggle(t)}
+      @click=${()=>this.toggle(e)}
     >
-      ${Pt(e,"icon")}<span>${i}</span>
-    </button>`}};Yt.styles=[Nt,a`
-      :host {
-        position: fixed;
-        inset: 0;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
-        color: var(--primary-text-color, #e1e1e1);
-      }
-      .backdrop {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.6);
-      }
-      .panel {
-        position: relative;
-        width: min(560px, calc(100vw - 24px));
-        max-height: calc(100vh - 48px);
-        overflow: auto;
-        background: var(--card-background-color, #1c1d21);
-        border-radius: var(--ha-card-border-radius, 16px);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-      }
-      .close {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 1;
-        border: none;
-        background: rgba(0, 0, 0, 0.45);
-        color: #fff;
-        border-radius: 50%;
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-      }
-      .icon {
-        width: 20px;
-        height: 20px;
-        flex: none;
-      }
-      .image {
-        height: 220px;
-        background-size: cover;
-        background-position: center;
-      }
-      .body {
-        padding: 18px 20px 20px;
-      }
-      .channel {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        margin-bottom: 10px;
-      }
-      .ch-name {
-        font-weight: 600;
-      }
-      h2 {
-        margin: 6px 0 2px;
-        font-size: 1.4rem;
-        line-height: 1.25;
-        padding-right: 36px;
-      }
-      .subtitle {
-        font-size: 1.02rem;
-        margin-bottom: 4px;
-      }
-      .meta {
-        font-size: 0.9rem;
-        margin-bottom: 10px;
-      }
-      .progress.big {
-        height: 5px;
-        margin: 8px 0 12px;
-      }
-      .rec-state {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0 10px;
-        font-weight: 500;
-      }
-      .desc {
-        line-height: 1.5;
-        margin: 8px 0 16px;
-        white-space: pre-line;
-        color: var(--primary-text-color);
-        opacity: 0.9;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 8px;
-      }
-      .action {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font: inherit;
-        font-size: 0.9rem;
-        padding: 8px 14px;
-        border-radius: 20px;
-        border: 1px solid var(--tvp-line);
-        background: var(--tvp-surface);
-        color: var(--primary-text-color);
-        cursor: pointer;
-      }
-      .action:disabled {
-        opacity: 0.45;
-        cursor: default;
-      }
-      .action[aria-pressed="true"].fav {
-        color: var(--tvp-fav);
-        border-color: var(--tvp-fav);
-        background: color-mix(in srgb, var(--tvp-fav) 15%, transparent);
-      }
-      .action[aria-pressed="true"].series {
-        color: var(--tvp-series);
-        border-color: var(--tvp-series);
-        background: color-mix(in srgb, var(--tvp-series) 15%, transparent);
-      }
-      .action[aria-pressed="true"].once {
-        color: var(--tvp-rec);
-        border-color: var(--tvp-rec);
-        background: color-mix(in srgb, var(--tvp-rec) 15%, transparent);
-      }
-      .action[aria-pressed="true"].rem {
-        color: var(--tvp-reminder);
-        border-color: var(--tvp-reminder);
-        background: color-mix(in srgb, var(--tvp-reminder) 15%, transparent);
-      }
-      .action.tv {
-        background: var(--tvp-accent);
-        border-color: var(--tvp-accent);
-        color: var(--text-primary-color, #fff);
-      }
-      .link {
-        border: none;
-        background: none;
-        color: var(--tvp-accent);
-        cursor: pointer;
-        font: inherit;
-        padding: 0 4px;
-      }
-      .small {
-        font-size: 0.8rem;
-        margin-top: 10px;
-      }
-      .dedup {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px 10px;
-        margin-top: 12px;
-        font-size: 0.85rem;
-      }
-      .dedup select {
-        font: inherit;
-        color: var(--primary-text-color, #e1e1e1);
-        background: var(--tvp-surface);
-        border: 1px solid var(--tvp-line);
-        border-radius: 8px;
-        padding: 4px 8px;
-      }
-      .error {
-        color: var(--error-color, #f44336);
-        margin-top: 10px;
-      }
-    `],t([gt({attribute:!1})],Yt.prototype,"hass",void 0),t([gt({attribute:!1})],Yt.prototype,"programme",void 0),t([gt({attribute:!1})],Yt.prototype,"channel",void 0),t([gt({attribute:!1})],Yt.prototype,"mediaPlayer",void 0),t([ft()],Yt.prototype,"detail",void 0),t([ft()],Yt.prototype,"info",void 0),t([ft()],Yt.prototype,"busy",void 0),t([ft()],Yt.prototype,"error",void 0),Yt=t([pt("tv-planner-details")],Yt);class Qt extends ht{constructor(){super(...arguments),this.now=qt(),this.loadedWindow="",this.loading=!1,this.reloadPending=!1}setConfig(t){if(!t)throw new Error("Invalid configuration");this.config=t,this.loadedWindow=""}connectedCallback(){super.connectedCallback(),this.timer=window.setInterval(()=>{this.now=qt(),this.maybeLoad()},2e4),this.hass&&this.attach()}disconnectedCallback(){super.disconnectedCallback(),window.clearInterval(this.timer),this.unlisten?.(),this.unlisten=void 0}attach(){if(this.unlisten||!this.hass)return;const t=Jt.get(this.hass);this.unlisten=t.listen(()=>{this.loadedWindow="",this.maybeLoad()})}willUpdate(t){t.has("hass")&&this.hass&&(this.isConnected&&this.attach(),this.info&&this.loadedWindow||this.maybeLoad())}async maybeLoad(){if(!this.hass||!this.config)return;if(this.loading)return void(this.reloadPending=!0);const[t,e]=this.window(),i=`${t}-${e}`;if(i===this.loadedWindow&&this.info)return;this.loading=!0;const s=Jt.get(this.hass);try{const[r,n]=await Promise.all([s.info(),s.programmes(t,e)]);this.info=r,this.data=n,this.error=void 0,this.loadedWindow=i}catch(t){this.error="not_loaded"===t?.code?Ot(this.hass,"not_loaded"):t?.message||String(t)}finally{this.loading=!1,this.reloadPending&&(this.reloadPending=!1,this.maybeLoad())}}channels(){const t=this.info?.channels??[],e=this.config.channels;if(!e?.length)return t;const i=new Map(t.map(t=>[t.key,t]));return e.map(t=>i.get(t)).filter(t=>!!t)}channel(t){return this.info?.channels.find(e=>e.key===t)}current(t,e=this.now){return this.data?.[t]?.find(t=>t.s<=e&&t.e>e)}following(t,e){return this.data?.[t]?.find(t=>t.s>=e)}tap(t,e){if(!this.hass)return;const i=this.config.tap_action??"details";"none"!==i&&("switch"===i&&this.config.media_player&&e?.number?Xt(this.hass,this.config.media_player,e):function(t,e,i,s){const r=document.createElement("tv-planner-details");r.hass=t,r.programme=e,r.channel=i,r.mediaPlayer=s,document.body.appendChild(r)}(this.hass,t,e,this.config.media_player))}renderMessage(){return this.error?B`<div class="message">${this.error}</div>`:this.info?null:B`<div class="message">${Ot(this.hass,"loading")}</div>`}}t([gt({attribute:!1})],Qt.prototype,"hass",void 0),t([ft()],Qt.prototype,"config",void 0),t([ft()],Qt.prototype,"info",void 0),t([ft()],Qt.prototype,"data",void 0),t([ft()],Qt.prototype,"error",void 0),t([ft()],Qt.prototype,"now",void 0);let te=class extends Qt{constructor(){super(...arguments),this.todoFetched=0}static getStubConfig(){return{mode:"channels",show_progress:!0}}static async getConfigElement(){return await Promise.resolve().then(function(){return ae}),document.createElement("tv-planner-card-editor")}getCardSize(){return Math.min(2+(this.config?.max_items??6),12)}window(){const t=this.now-this.now%3600;return[t-21600,t+3600*(("for_you"===this.config.mode?this.config.hours_ahead??12:4)+1)]}disconnectedCallback(){super.disconnectedCallback(),window.clearTimeout(this.todoTimer)}render(){if(!this.config)return G;const t="for_you"===this.config.mode,e=this.config.title??Ot(this.hass,t?"for_you_title":"now_title");return B`<ha-card>
+      ${Oe(t,"icon")}<span>${s}</span>
+    </button>`}};lt.styles=[Be,rt],e([ge({attribute:!1})],lt.prototype,"hass",void 0),e([ge({attribute:!1})],lt.prototype,"programme",void 0),e([ge({attribute:!1})],lt.prototype,"channel",void 0),e([ge({attribute:!1})],lt.prototype,"mediaPlayer",void 0),e([ve()],lt.prototype,"detail",void 0),e([ve()],lt.prototype,"info",void 0),e([ve()],lt.prototype,"busy",void 0),e([ve()],lt.prototype,"error",void 0),lt=e([pe("tv-planner-details")],lt);class ct extends de{constructor(){super(...arguments),this.now=tt(),this.loadedWindow="",this.loading=!1,this.reloadPending=!1}setConfig(e){if(!e)throw new Error("Invalid configuration");this.config=e,this.loadedWindow=""}connectedCallback(){super.connectedCallback(),this.timer=window.setInterval(()=>{this.now=tt(),this.maybeLoad()},2e4),this.hass&&this.attach()}disconnectedCallback(){super.disconnectedCallback(),window.clearInterval(this.timer),this.unlisten?.(),this.unlisten=void 0}attach(){if(this.unlisten||!this.hass)return;const e=it.get(this.hass);this.unlisten=e.listen(()=>this.dataChanged())}dataChanged(){this.loadedWindow="",this.maybeLoad()}willUpdate(e){e.has("hass")&&this.hass&&(this.isConnected&&this.attach(),this.info&&this.loadedWindow||this.maybeLoad())}async maybeLoad(){if(!this.hass||!this.config)return;if(this.loading)return void(this.reloadPending=!0);const e=this.window(),t=e?`${e[0]}-${e[1]}`:"none";if(t===this.loadedWindow&&this.info)return;this.loading=!0;const s=it.get(this.hass);try{const[i,r]=await Promise.all([s.info(),e?s.programmes(e[0],e[1]):Promise.resolve({})]);this.info=i,this.data=r,this.error=void 0,this.loadedWindow=t}catch(e){this.error="not_loaded"===e?.code?Fe(this.hass,"not_loaded"):e?.message||String(e)}finally{this.loading=!1,this.reloadPending&&(this.reloadPending=!1,this.maybeLoad())}}channels(){const e=this.info?.channels??[],t=this.config.channels;if(!t?.length)return e;const s=new Map(e.map(e=>[e.key,e]));return t.map(e=>s.get(e)).filter(e=>!!e)}channel(e){return this.info?.channels.find(t=>t.key===e)}current(e,t=this.now){return this.data?.[e]?.find(e=>e.s<=t&&e.e>t)}following(e,t){return this.data?.[e]?.find(e=>e.s>=t)}tap(e,t){if(!this.hass)return;const s=this.config.tap_action??"details";"none"!==s&&("switch"===s&&this.config.media_player&&t?.number?ot(this.hass,this.config.media_player,t):at(this.hass,e,t,this.config.media_player))}renderMessage(){return this.error?I`<div class="message">${this.error}</div>`:this.info?null:I`<div class="message">${Fe(this.hass,"loading")}</div>`}}e([ge({attribute:!1})],ct.prototype,"hass",void 0),e([ve()],ct.prototype,"config",void 0),e([ve()],ct.prototype,"info",void 0),e([ve()],ct.prototype,"data",void 0),e([ve()],ct.prototype,"error",void 0),e([ve()],ct.prototype,"now",void 0);let dt=class extends ct{constructor(){super(...arguments),this.todoFetched=0}static getStubConfig(){return{mode:"channels",show_progress:!0}}static async getConfigElement(){return await Promise.resolve().then(function(){return Mt}),document.createElement("tv-planner-card-editor")}getCardSize(){return Math.min(2+(this.config?.max_items??6),12)}window(){const e=this.now-this.now%3600;return[e-21600,e+3600*(("for_you"===this.config.mode?this.config.hours_ahead??12:4)+1)]}disconnectedCallback(){super.disconnectedCallback(),window.clearTimeout(this.todoTimer)}render(){if(!this.config)return G;const e="for_you"===this.config.mode,t=this.config.title??Fe(this.hass,e?"for_you_title":"now_title");return I`<ha-card>
       <div class="header">
-        <div class="title">${e}</div>
-        <div class="clock">${this.hass?Vt(this.hass,this.now):""}</div>
+        <div class="title">${t}</div>
+        <div class="clock">${this.hass?Ge(this.hass,this.now):""}</div>
       </div>
-      ${this.renderMessage()??(t?this.renderForYou():this.renderChannels())}
-    </ha-card>`}renderChannels(){const t=this.channels().map(t=>({channel:t,programme:this.current(t.key)})).slice(0,this.config.max_items??50);return t.length?B`<div class="list">${t.map(t=>this.row(t.channel,t.programme))}</div>`:B`<div class="message">${Ot(this.hass,"no_data")}</div>`}row(t,e,i){if(!this.hass)return G;const s=e&&!1!==this.config.show_next?this.following(t.key,e.e):void 0,r=e?(this.now-e.s)/(e.e-e.s):0;return B`<div
-      class="row ${e?"clickable":""}"
-      @click=${()=>e&&this.tap(e,t)}
+      ${this.renderMessage()??(e?this.renderForYou():this.renderChannels())}
+    </ha-card>`}renderChannels(){const e=this.channels().map(e=>({channel:e,programme:this.current(e.key)})).slice(0,this.config.max_items??50);return e.length?I`<div class="list">${e.map(e=>this.row(e.channel,e.programme))}</div>`:I`<div class="message">${Fe(this.hass,"no_data")}</div>`}row(e,t,s){if(!this.hass)return G;const i=t&&!1!==this.config.show_next?this.following(e.key,t.e):void 0,r=t?(this.now-t.s)/(t.e-t.s):0;return I`<div
+      class="row ${t?"clickable":""}"
+      @click=${()=>t&&this.tap(t,e)}
     >
-      ${Mt(t)}
+      ${Ve(e)}
       <div class="main">
-        ${e?B`<div class="title-line">
-                <span class="ptitle ellipsis">${e.t}</span>${Lt(e.f)}
+        ${t?I`<div class="title-line">
+                <span class="ptitle ellipsis">${t.t}</span>${Ue(t.f)}
               </div>
               <div class="sub ellipsis muted">
-                ${i??B`${Vt(this.hass,e.s)} – ${Vt(this.hass,e.e)}`}${e.st?B` · ${e.st}`:G}
+                ${s??I`${Ge(this.hass,t.s)} – ${Ge(this.hass,t.e)}`}${t.st?I` · ${t.st}`:G}
               </div>
-              ${!1!==this.config.show_progress?B`<div class="progress-line">
+              ${!1!==this.config.show_progress?I`<div class="progress-line">
                     <div class="progress"><div style="width:${100*Math.min(r,1)}%"></div></div>
-                    <span class="left muted">${Ot(this.hass,"left",{d:Bt(this.hass,e.e-this.now)})}</span>
+                    <span class="left muted">${Fe(this.hass,"left",{d:Qe(this.hass,t.e-this.now)})}</span>
                   </div>`:G}
-              ${s?B`<div class="next ellipsis muted">
-                    ${Ot(this.hass,"then")} ${Vt(this.hass,s.s)} · ${s.t}
-                  </div>`:G}`:B`<div class="muted">${Ot(this.hass,"no_data")}</div>`}
+              ${i?I`<div class="next ellipsis muted">
+                    ${Fe(this.hass,"then")} ${Ge(this.hass,i.s)} · ${i.t}
+                  </div>`:G}`:I`<div class="muted">${Fe(this.hass,"no_data")}</div>`}
       </div>
-    </div>`}renderForYou(){const t=this.hass,e=[],i=[],s=this.now+3600*(this.config.hours_ahead??12);for(const t of this.channels())for(const r of this.data?.[t.key]??[])(r.f?.fav||r.f?.rem||r.f?.rec||r.f?.once)&&(r.s<=this.now&&r.e>this.now?e.push([t,r]):r.s>this.now&&r.s<s&&i.push([t,r]));i.sort((t,e)=>t[1].s-e[1].s);const r=this.config.max_items??6,n=this.streams(),o=!e.length&&!n.length;return B`
-      ${e.length?B`<div class="section">${Ot(t,"running_favorites")}</div>
-            <div class="list">${e.slice(0,r).map(([t,e])=>this.row(t,e))}</div>`:G}
-      ${n.length?B`<div class="section">${Pt(kt,"flag twitch")} ${Ot(t,"twitch_live")}</div>
-            <div class="list">${n.map(t=>this.streamRow(t))}</div>`:G}
-      ${o?B`<div class="message">${Ot(t,"nothing_now")}</div>`:G}
-      ${i.length?B`<div class="section">${Ot(t,"upcoming_favorites")}</div>
+    </div>`}renderForYou(){const e=this.hass,t=[],s=[],i=this.now+3600*(this.config.hours_ahead??12);for(const e of this.channels())for(const r of this.data?.[e.key]??[])(r.f?.fav||r.f?.rem||r.f?.rec||r.f?.once)&&(r.s<=this.now&&r.e>this.now?t.push([e,r]):r.s>this.now&&r.s<i&&s.push([e,r]));s.sort((e,t)=>e[1].s-t[1].s);const r=this.config.max_items??6,n=this.streams(),o=!t.length&&!n.length;return I`
+      ${t.length?I`<div class="section">${Fe(e,"running_favorites")}</div>
+            <div class="list">${t.slice(0,r).map(([e,t])=>this.row(e,t))}</div>`:G}
+      ${n.length?I`<div class="section">${Oe(ke,"flag twitch")} ${Fe(e,"twitch_live")}</div>
+            <div class="list">${n.map(e=>this.streamRow(e))}</div>`:G}
+      ${o?I`<div class="message">${Fe(e,"nothing_now")}</div>`:G}
+      ${s.length?I`<div class="section">${Fe(e,"upcoming_favorites")}</div>
             <div class="list compact">
-              ${i.slice(0,r).map(([e,i])=>B`<div class="later clickable" @click=${()=>this.tap(i,e)}>
-                  <span class="time">${Vt(t,i.s)}</span>
-                  ${Mt(e)}
-                  <span class="ptitle ellipsis">${i.t}</span>
-                  ${Lt(i.f)}
+              ${s.slice(0,r).map(([t,s])=>I`<div class="later clickable" @click=${()=>this.tap(s,t)}>
+                  <span class="time">${Ge(e,s.s)}</span>
+                  ${Ve(t)}
+                  <span class="ptitle ellipsis">${s.t}</span>
+                  ${Ue(s.f)}
                 </div>`)}
             </div>`:G}
-    `}twitchCandidates(){const t=this.hass,e=this.config.twitch??{};if(e.entities?.length)return e.entities;const i=Object.keys(t.states).filter(e=>e.startsWith("sensor.")&&("twitch"===t.entities?.[e]?.platform||"channel_picture"in t.states[e].attributes&&"followers"in t.states[e].attributes));if(!e.todo)return i;if(!this.todoOrder)return[];const s=new Map;for(const e of i){const i=String(t.states[e].attributes.friendly_name??"").toLowerCase();s.set(i,e),s.set(e.toLowerCase(),e),s.set(e.split(".")[1].toLowerCase(),e)}return this.todoOrder.map(t=>s.get(t.trim().toLowerCase())).filter(t=>!!t)}async loadTodoOrder(){const t=this.config.twitch?.todo;if(t&&this.hass){this.todoFetched=Date.now();try{const e=await this.hass.callWS({type:"todo/item/list",entity_id:t});this.todoOrder=e.items.filter(t=>"completed"!==t.status).map(t=>t.summary)}catch{this.todoOrder=[]}}}streams(){const t=this.hass,e=this.config.twitch;if(!e||!1===e.show)return[];e.todo&&Date.now()-this.todoFetched>6e4&&(window.clearTimeout(this.todoTimer),this.todoTimer=window.setTimeout(()=>this.loadTodoOrder(),0));let i=this.twitchCandidates().map(e=>t.states[e]).filter(t=>!!t&&"streaming"===t.state).map(t=>({entity:t,name:String(t.attributes.friendly_name??t.entity_id),started:t.attributes.started_at?Date.parse(t.attributes.started_at)/1e3:0,viewers:Number(t.attributes.viewers??0)}));const s=e.sort??"list";return"viewers"===s?i.sort((t,e)=>e.viewers-t.viewers):"started"===s?i.sort((t,e)=>t.started-e.started):"name"===s&&i.sort((t,e)=>t.name.localeCompare(e.name)),e.max&&(i=i.slice(0,e.max)),i}streamRow(t){const e=this.hass,i=t.entity.attributes,s=i.channel_picture||i.entity_picture;return B`<div
+    `}twitchCandidates(){const e=this.hass,t=this.config.twitch??{};if(t.entities?.length)return t.entities;const s=Object.keys(e.states).filter(t=>t.startsWith("sensor.")&&("twitch"===e.entities?.[t]?.platform||"channel_picture"in e.states[t].attributes&&"followers"in e.states[t].attributes));if(!t.todo)return s;if(!this.todoOrder)return[];const i=new Map;for(const t of s){const s=String(e.states[t].attributes.friendly_name??"").toLowerCase();i.set(s,t),i.set(t.toLowerCase(),t),i.set(t.split(".")[1].toLowerCase(),t)}return this.todoOrder.map(e=>i.get(e.trim().toLowerCase())).filter(e=>!!e)}async loadTodoOrder(){const e=this.config.twitch?.todo;if(e&&this.hass){this.todoFetched=Date.now();try{const t=await this.hass.callWS({type:"todo/item/list",entity_id:e});this.todoOrder=t.items.filter(e=>"completed"!==e.status).map(e=>e.summary)}catch{this.todoOrder=[]}}}streams(){const e=this.hass,t=this.config.twitch;if(!t||!1===t.show)return[];t.todo&&Date.now()-this.todoFetched>6e4&&(window.clearTimeout(this.todoTimer),this.todoTimer=window.setTimeout(()=>this.loadTodoOrder(),0));let s=this.twitchCandidates().map(t=>e.states[t]).filter(e=>!!e&&"streaming"===e.state).map(e=>({entity:e,name:String(e.attributes.friendly_name??e.entity_id),started:e.attributes.started_at?Date.parse(e.attributes.started_at)/1e3:0,viewers:Number(e.attributes.viewers??0)}));const i=t.sort??"list";return"viewers"===i?s.sort((e,t)=>t.viewers-e.viewers):"started"===i?s.sort((e,t)=>e.started-t.started):"name"===i&&s.sort((e,t)=>e.name.localeCompare(t.name)),t.max&&(s=s.slice(0,t.max)),s}streamRow(e){const t=this.hass,s=e.entity.attributes,i=s.channel_picture||s.entity_picture;return I`<div
       class="row clickable"
-      @click=${()=>this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:t.entity.entity_id},bubbles:!0,composed:!0}))}
+      @click=${()=>this.dispatchEvent(new CustomEvent("hass-more-info",{detail:{entityId:e.entity.entity_id},bubbles:!0,composed:!0}))}
     >
       <div class="avatar">
-        ${s?B`<img src=${s} alt="" referrerpolicy="no-referrer" />`:Pt(At,"flag")}
+        ${i?I`<img src=${i} alt="" referrerpolicy="no-referrer" />`:Oe(Ae,"flag")}
         <span class="live">LIVE</span>
       </div>
       <div class="main">
-        <div class="title-line"><span class="ptitle ellipsis">${t.name}</span></div>
-        <div class="sub ellipsis muted">${[i.game,i.title].filter(Boolean).join(" · ")}</div>
+        <div class="title-line"><span class="ptitle ellipsis">${e.name}</span></div>
+        <div class="sub ellipsis muted">${[s.game,s.title].filter(Boolean).join(" · ")}</div>
         <div class="sub ellipsis muted">
-          ${t.started?Ot(e,"live_since",{t:Vt(e,t.started),d:Bt(e,this.now-t.started)}):G}${t.viewers?B` · ${Ot(e,"viewers",{n:t.viewers})}`:G}
+          ${e.started?Fe(t,"live_since",{t:Ge(t,e.started),d:Qe(t,this.now-e.started)}):G}${e.viewers?I` · ${Fe(t,"viewers",{n:e.viewers})}`:G}
         </div>
       </div>
-    </div>`}};te.styles=[Nt,a`
+    </div>`}};dt.styles=[Be,a`
       .list {
         padding: 4px 8px 10px;
       }
@@ -563,33 +563,33 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       .later .ptitle {
         flex: 1;
       }
-    `],t([ft()],te.prototype,"todoOrder",void 0),te=t([pt("tv-planner-now-card")],te);const ee=["next","20:15","22:00"];let ie=class extends Qt{constructor(){super(...arguments),this.selected=0}static getStubConfig(){return{times:ee}}static async getConfigElement(){return await Promise.resolve().then(function(){return ae}),document.createElement("tv-planner-card-editor")}getCardSize(){return Math.min(2+(this.config?.max_items??6),12)}get times(){const t=(this.config.times??ee).filter(t=>"next"===t||/^\d{1,2}:\d{2}$/.test(t));return t.length?t:ee}target(){const t=this.times[Math.min(this.selected,this.times.length-1)];if("next"===t||!this.hass)return null;let e=It(this.hass,this.now,t);return e+7200<this.now&&(e=It(this.hass,this.now+86400,t)),e}window(){const t=this.target()??this.now,e=t-t%3600;return[e-21600,e+21600]}pick(t){const e=this.target();if(null===e){const e=this.current(t);return this.following(t,e?e.e:this.now)}return this.current(t,e)??this.following(t,e)}render(){if(!this.config)return G;const t=this.hass,e=this.target();return B`<ha-card>
+    `],e([ve()],dt.prototype,"todoOrder",void 0),dt=e([pe("tv-planner-now-card")],dt);const ht=["next","20:15","22:00"];let pt=class extends ct{constructor(){super(...arguments),this.selected=0}static getStubConfig(){return{times:ht}}static async getConfigElement(){return await Promise.resolve().then(function(){return Mt}),document.createElement("tv-planner-card-editor")}getCardSize(){return Math.min(2+(this.config?.max_items??6),12)}get times(){const e=(this.config.times??ht).filter(e=>"next"===e||/^\d{1,2}:\d{2}$/.test(e));return e.length?e:ht}target(){const e=this.times[Math.min(this.selected,this.times.length-1)];if("next"===e||!this.hass)return null;let t=Ye(this.hass,this.now,e);return t+7200<this.now&&(t=Ye(this.hass,this.now+86400,e)),t}window(){const e=this.target()??this.now,t=e-e%3600;return[t-21600,t+21600]}pick(e){const t=this.target();if(null===t){const t=this.current(e);return this.following(e,t?t.e:this.now)}return this.current(e,t)??this.following(e,t)}render(){if(!this.config)return G;const e=this.hass,t=this.target();return I`<ha-card>
       <div class="header">
-        <div class="title">${this.config.title??Ot(t,"next_title")}</div>
-        ${null!==e&&t?B`<div class="clock">${Zt(t,e,this.now)}</div>`:G}
+        <div class="title">${this.config.title??Fe(e,"next_title")}</div>
+        ${null!==t&&e?I`<div class="clock">${et(e,t,this.now)}</div>`:G}
       </div>
-      ${this.times.length>1?B`<div class="tabs">
-            ${this.times.map((e,i)=>B`<button
+      ${this.times.length>1?I`<div class="tabs">
+            ${this.times.map((t,s)=>I`<button
                 class="chip"
-                aria-pressed=${i===this.selected?"true":"false"}
-                @click=${()=>{this.selected=i,this.maybeLoad()}}
+                aria-pressed=${s===this.selected?"true":"false"}
+                @click=${()=>{this.selected=s,this.maybeLoad()}}
               >
-                ${"next"===e?Ot(t,"after"):e}
+                ${"next"===t?Fe(e,"after"):t}
               </button>`)}
           </div>`:G}
       ${this.renderMessage()??this.renderList()}
-    </ha-card>`}renderList(){const t=this.hass,e=this.channels().map(t=>({channel:t,programme:this.pick(t.key)})).filter(t=>t.programme).slice(0,this.config.max_items??50);return e.length?B`<div class="list">
-      ${e.map(({channel:e,programme:i})=>{const s=i,r=s.s>this.now?Ot(t,"starts_in",{d:Bt(t,s.s-this.now)}):"";return B`<div class="row clickable" @click=${()=>this.tap(s,e)}>
-          ${Mt(e)}
-          <div class="time"><div class="start">${Vt(t,s.s)}</div></div>
+    </ha-card>`}renderList(){const e=this.hass,t=this.channels().map(e=>({channel:e,programme:this.pick(e.key)})).filter(e=>e.programme).slice(0,this.config.max_items??50);return t.length?I`<div class="list">
+      ${t.map(({channel:t,programme:s})=>{const i=s,r=i.s>this.now?Fe(e,"starts_in",{d:Qe(e,i.s-this.now)}):"";return I`<div class="row clickable" @click=${()=>this.tap(i,t)}>
+          ${Ve(t)}
+          <div class="time"><div class="start">${Ge(e,i.s)}</div></div>
           <div class="main">
-            <div class="title-line"><span class="ptitle ellipsis">${s.t}</span>${Lt(s.f)}</div>
+            <div class="title-line"><span class="ptitle ellipsis">${i.t}</span>${Ue(i.f)}</div>
             <div class="sub ellipsis muted">
-              ${[r,Bt(t,s.e-s.s),s.st].filter(Boolean).join(" · ")}
+              ${[r,Qe(e,i.e-i.s),i.st].filter(Boolean).join(" · ")}
             </div>
           </div>
         </div>`})}
-    </div>`:B`<div class="message">${Ot(t,"no_data")}</div>`}};ie.styles=[Nt,a`
+    </div>`:I`<div class="message">${Fe(e,"no_data")}</div>`}};pt.styles=[Be,a`
       .tabs {
         display: flex;
         gap: 6px;
@@ -637,111 +637,111 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
         font-size: 0.85rem;
         margin-top: 2px;
       }
-    `],t([ft()],ie.prototype,"selected",void 0),ie=t([pt("tv-planner-next-card")],ie);const se=76;let re,ne=class extends Qt{constructor(){super(...arguments),this.day=0,this.searching=!1,this.scrollDay=-1,this.gridLeft=0,this.details=new Map}static getStubConfig(){return{show_preview:!0}}static async getConfigElement(){return await Promise.resolve().then(function(){return ae}),document.createElement("tv-planner-card-editor")}getCardSize(){return 10}getGridOptions(){return{columns:"full",rows:8,min_rows:4}}get pxPerSecond(){return(this.config.hour_width??240)/3600}get rowHeight(){return this.config.row_height??56}dayStart(){return this.hass?Ft(this.hass,this.now,this.day):this.now}window(){const t=this.dayStart();return[t-14400,t+97200]}updated(t){super.updated(t),t.has("searching")&&this.searching&&this.searchInput?.focus();const e=this.scroller;this.data&&e&&(e===this.scrollEl||(this.scrollEl=e,this.scrollDay!==this.day)?this.scrollDay!==this.day&&(this.scrollDay=this.day,this.scrollToNow(!1)):e.scrollLeft=this.gridLeft)}scrollToNow(t=!0){if(!this.scroller)return;const e=this.dayStart(),i=this.scroller.clientWidth-se,s=((0===this.day?this.now:e+64800)-e)*this.pxPerSecond-.25*i;this.scroller.scrollTo({left:Math.max(0,s),behavior:t?"smooth":"auto"})}goNow(){this.closeSearch(),0===this.day?this.updateComplete.then(()=>this.scrollToNow()):this.setDay(0)}toggleSearch(){const t=this.searchOpenOnPress??this.searching;this.searchOpenOnPress=void 0,t?this.closeSearch():this.searching=!0}closeSearch(){this.searching&&(this.searching=!1,this.results=void 0)}setDay(t){this.day=t,this.focused=void 0,this.preview=void 0,this.maybeLoad()}focusProgramme(t,e){if(this.focused?.programme.id===t.id)return;if(this.focused={programme:t,channel:e},!1===this.config.show_preview||!this.hass)return;window.clearTimeout(this.previewTimer);const i=this.details.get(t.id);this.preview=i,i||(this.previewTimer=window.setTimeout(async()=>{try{const e=await Jt.get(this.hass).detail(t.id);this.details.set(t.id,e),this.focused?.programme.id===t.id&&(this.preview=e)}catch{}},250))}async search(t){if(this.hass)if(t.trim().length<2)this.results=void 0;else try{this.results=await Jt.get(this.hass).search(t)}catch{this.results=[]}}render(){if(!this.config)return G;const t=this.hass,e=Math.max(1,Math.min(this.config.days??this.info?.days_ahead??7,14));return B`<ha-card>
+    `],e([ve()],pt.prototype,"selected",void 0),pt=e([pe("tv-planner-next-card")],pt);const ut=76;let mt=class extends ct{constructor(){super(...arguments),this.day=0,this.searching=!1,this.scrollDay=-1,this.gridLeft=0,this.details=new Map}static getStubConfig(){return{show_preview:!0}}static async getConfigElement(){return await Promise.resolve().then(function(){return Mt}),document.createElement("tv-planner-card-editor")}getCardSize(){return 10}getGridOptions(){return{columns:"full",rows:8,min_rows:4}}get pxPerSecond(){return(this.config.hour_width??240)/3600}get rowHeight(){return this.config.row_height??56}dayStart(){return this.hass?Xe(this.hass,this.now,this.day):this.now}window(){const e=this.dayStart();return[e-14400,e+97200]}updated(e){super.updated(e),e.has("searching")&&this.searching&&this.searchInput?.focus();const t=this.scroller;this.data&&t&&(t===this.scrollEl||(this.scrollEl=t,this.scrollDay!==this.day)?this.scrollDay!==this.day&&(this.scrollDay=this.day,this.scrollToNow(!1)):t.scrollLeft=this.gridLeft)}scrollToNow(e=!0){if(!this.scroller)return;const t=this.dayStart(),s=this.scroller.clientWidth-ut,i=((0===this.day?this.now:t+64800)-t)*this.pxPerSecond-.25*s;this.scroller.scrollTo({left:Math.max(0,i),behavior:e?"smooth":"auto"})}goNow(){this.closeSearch(),0===this.day?this.updateComplete.then(()=>this.scrollToNow()):this.setDay(0)}toggleSearch(){const e=this.searchOpenOnPress??this.searching;this.searchOpenOnPress=void 0,e?this.closeSearch():this.searching=!0}closeSearch(){this.searching&&(this.searching=!1,this.results=void 0)}setDay(e){this.day=e,this.focused=void 0,this.preview=void 0,this.maybeLoad()}focusProgramme(e,t){if(this.focused?.programme.id===e.id)return;if(this.focused={programme:e,channel:t},!1===this.config.show_preview||!this.hass)return;window.clearTimeout(this.previewTimer);const s=this.details.get(e.id);this.preview=s,s||(this.previewTimer=window.setTimeout(async()=>{try{const t=await it.get(this.hass).detail(e.id);this.details.set(e.id,t),this.focused?.programme.id===e.id&&(this.preview=t)}catch{}},250))}async search(e){if(this.hass)if(e.trim().length<2)this.results=void 0;else try{this.results=await it.get(this.hass).search(e)}catch{this.results=[]}}render(){if(!this.config)return G;const e=this.hass,t=Math.max(1,Math.min(this.config.days??this.info?.days_ahead??7,14));return I`<ha-card>
       <div class="header">
-        <div class="title">${this.config.title??Ot(t,"epg_title")}</div>
-        <div class="clock">${t?Vt(t,this.now):""}</div>
+        <div class="title">${this.config.title??Fe(e,"epg_title")}</div>
+        <div class="clock">${e?Ge(e,this.now):""}</div>
       </div>
       <div class="toolbar">
         <button class="chip now-btn" @click=${()=>this.goNow()}>
-          ${Ot(t,"now")}
+          ${Fe(e,"now")}
         </button>
-        ${this.searching?B`<div class="search">
+        ${this.searching?I`<div class="search">
               <input
                 type="search"
-                placeholder=${Ot(t,"search")}
-                @input=${t=>this.search(t.target.value)}
-                @keydown=${t=>{"Escape"===t.key&&(t.stopPropagation(),this.closeSearch())}}
-                @blur=${t=>{t.target.value.trim()||this.closeSearch()}}
+                placeholder=${Fe(e,"search")}
+                @input=${e=>this.search(e.target.value)}
+                @keydown=${e=>{"Escape"===e.key&&(e.stopPropagation(),this.closeSearch())}}
+                @blur=${e=>{e.target.value.trim()||this.closeSearch()}}
               />
-            </div>`:B`<div class="days">
-              ${t?Array.from({length:e},(t,e)=>e).map(e=>B`<button
+            </div>`:I`<div class="days">
+              ${e?Array.from({length:t},(e,t)=>t).map(t=>I`<button
                       class="chip"
-                      aria-pressed=${e===this.day?"true":"false"}
-                      @click=${()=>this.setDay(e)}
+                      aria-pressed=${t===this.day?"true":"false"}
+                      @click=${()=>this.setDay(t)}
                     >
-                      ${Zt(t,Ft(t,this.now,e)+43200,this.now)}
+                      ${et(e,Xe(e,this.now,t)+43200,this.now)}
                     </button>`):G}
             </div>`}
         <button
           class="icon-btn"
-          aria-label=${this.searching?Ot(t,"close"):Ot(t,"search")}
-          title=${this.searching?Ot(t,"close"):Ot(t,"search")}
+          aria-label=${this.searching?Fe(e,"close"):Fe(e,"search")}
+          title=${this.searching?Fe(e,"close"):Fe(e,"search")}
           aria-pressed=${this.searching?"true":"false"}
           @pointerdown=${()=>this.searchOpenOnPress=this.searching}
           @click=${()=>this.toggleSearch()}
         >
-          ${Pt(this.searching?$t:Et,"icon")}
+          ${Oe(this.searching?ye:Ne,"icon")}
         </button>
       </div>
-      ${this.renderMessage()??(this.searching&&this.results?this.renderResults():B`${this.renderPreview()}${this.renderGrid()}`)}
-    </ha-card>`}renderResults(){const t=this.hass;return this.results?.length?B`<div class="results">
-      ${this.results.map(e=>{const i=this.channel(e.ch??"");return B`<div class="result" @click=${()=>this.tap(e,i)}>
+      ${this.renderMessage()??(this.searching&&this.results?this.renderResults():I`${this.renderPreview()}${this.renderGrid()}`)}
+    </ha-card>`}renderResults(){const e=this.hass;return this.results?.length?I`<div class="results">
+      ${this.results.map(t=>{const s=this.channel(t.ch??"");return I`<div class="result" @click=${()=>this.tap(t,s)}>
           <div class="when">
-            <div class="muted small">${Zt(t,e.s,this.now)}</div>
-            <div class="strong">${Vt(t,e.s)}</div>
+            <div class="muted small">${et(e,t.s,this.now)}</div>
+            <div class="strong">${Ge(e,t.s)}</div>
           </div>
-          ${Mt(i)}
+          ${Ve(s)}
           <div class="main">
-            <div class="strong ellipsis">${e.t} ${Lt(e.f)}</div>
-            ${e.st?B`<div class="muted small ellipsis">${e.st}</div>`:G}
+            <div class="strong ellipsis">${t.t} ${Ue(t.f)}</div>
+            ${t.st?I`<div class="muted small ellipsis">${t.st}</div>`:G}
           </div>
         </div>`})}
-    </div>`:B`<div class="message">${Ot(t,"no_results")}</div>`}renderPreview(){if(!1===this.config.show_preview||!this.hass)return G;let t=this.focused;if(!t){const e=this.channels()[0],i=e?this.current(e.key):void 0;e&&i&&(t={channel:e,programme:i})}if(!t)return B`<div class="preview"></div>`;const e=this.hass,i=this.preview?.id===t.programme.id?this.preview:t.programme,s=i.s<=this.now&&i.e>this.now,r="d"in i?i.d:null,n=[i.ep,i.st].filter(Boolean).join(" · ");return B`<div class="preview" @click=${()=>this.tap(t.programme,t.channel)}>
-      ${i.img?B`<div class="pimg" style="background-image:url('${i.img}')"></div>`:G}
+    </div>`:I`<div class="message">${Fe(e,"no_results")}</div>`}renderPreview(){if(!1===this.config.show_preview||!this.hass)return G;let e=this.focused;if(!e){const t=this.channels()[0],s=t?this.current(t.key):void 0;t&&s&&(e={channel:t,programme:s})}if(!e)return I`<div class="preview"></div>`;const t=this.hass,s=this.preview?.id===e.programme.id?this.preview:e.programme,i=s.s<=this.now&&s.e>this.now,r="d"in s?s.d:null,n=[s.ep,s.st].filter(Boolean).join(" · ");return I`<div class="preview" @click=${()=>this.tap(e.programme,e.channel)}>
+      ${s.img?I`<div class="pimg" style="background-image:url('${s.img}')"></div>`:G}
       <div class="pmain">
         <div class="pmeta muted">
           <span class="ellipsis">
-            ${t.channel.name} · ${Zt(e,i.s,this.now)} ${Vt(e,i.s)} –
-            ${Vt(e,i.e)} · ${Bt(e,i.e-i.s)}
+            ${e.channel.name} · ${et(t,s.s,this.now)} ${Ge(t,s.s)} –
+            ${Ge(t,s.e)} · ${Qe(t,s.e-s.s)}
           </span>
-          ${s?B`<div class="progress pprog"><div style="width:${(this.now-i.s)/(i.e-i.s)*100}%"></div></div>`:G}
+          ${i?I`<div class="progress pprog"><div style="width:${(this.now-s.s)/(s.e-s.s)*100}%"></div></div>`:G}
         </div>
-        <div class="ptitle ellipsis">${i.t} ${Lt(i.f)}</div>
-        ${n?B`<div class="psub ellipsis">${n}</div>`:G}
-        ${r?B`<div class="pdesc muted">${r}</div>`:G}
+        <div class="ptitle ellipsis">${s.t} ${Ue(s.f)}</div>
+        ${n?I`<div class="psub ellipsis">${n}</div>`:G}
+        ${r?I`<div class="pdesc muted">${r}</div>`:G}
       </div>
-    </div>`}renderGrid(){const t=this.hass,e=this.channels();if(!e.length)return B`<div class="message">${Ot(t,"no_data")}</div>`;const i=this.dayStart(),s=i+97200,r=this.pxPerSecond,n=(s-i)*r,o=this.now>=i&&this.now<s?(this.now-i)*r:null,a=[];for(let t=i;t<=s;t+=1800)a.push(t);const l=this.config.height?`${this.config.height}px`:"auto";return B`<div
+    </div>`}renderGrid(){const e=this.hass,t=this.channels();if(!t.length)return I`<div class="message">${Fe(e,"no_data")}</div>`;const s=this.dayStart(),i=s+97200,r=this.pxPerSecond,n=(i-s)*r,o=this.now>=s&&this.now<i?(this.now-s)*r:null,a=[];for(let e=s;e<=i;e+=1800)a.push(e);const l=this.config.height?`${this.config.height}px`:"auto";return I`<div
       class="scroller"
       style="max-height:${l}"
-      @scroll=${t=>this.gridLeft=t.target.scrollLeft}
+      @scroll=${e=>this.gridLeft=e.target.scrollLeft}
     >
-      <div class="canvas" style="width:${n+se}px">
+      <div class="canvas" style="width:${n+ut}px">
         <div class="ruler" style="height:${30}px">
-          <div class="corner" style="width:${se}px"></div>
+          <div class="corner" style="width:${ut}px"></div>
           <div class="ticks" style="width:${n}px">
-            ${a.map(e=>{const s=(e-i)*r,n=null!==o&&Math.abs(s-o)<44;return B`<div class="tick ${(e-i)%3600==0?"full":""}" style="left:${s}px">
-                ${n?G:B`<span>${Vt(t,e)}</span>`}
+            ${a.map(t=>{const i=(t-s)*r,n=null!==o&&Math.abs(i-o)<44;return I`<div class="tick ${(t-s)%3600==0?"full":""}" style="left:${i}px">
+                ${n?G:I`<span>${Ge(e,t)}</span>`}
               </div>`})}
-            ${null!==o?B`<div class="now-bubble" style="left:${o}px">${Vt(t,this.now)}</div>`:G}
+            ${null!==o?I`<div class="now-bubble" style="left:${o}px">${Ge(e,this.now)}</div>`:G}
           </div>
         </div>
         <div class="rows">
-          ${e.map(t=>this.renderRow(t,i,s,r,o))}
-          ${null!==o?B`<div class="now-line" style="left:${se+o}px"></div>`:G}
+          ${t.map(e=>this.renderRow(e,s,i,r,o))}
+          ${null!==o?I`<div class="now-line" style="left:${ut+o}px"></div>`:G}
         </div>
       </div>
-    </div>`}renderRow(t,e,i,s,r){const n=this.hass,o=(this.data?.[t.key]??[]).filter(t=>t.e>e&&t.s<i);return B`<div class="row" style="height:${this.rowHeight}px">
-      <div class="channel" style="width:${se}px" title=${t.name}>
-        ${Mt(t)}
+    </div>`}renderRow(e,t,s,i,r){const n=this.hass,o=(this.data?.[e.key]??[]).filter(e=>e.e>t&&e.s<s);return I`<div class="row" style="height:${this.rowHeight}px">
+      <div class="channel" style="width:${ut}px" title=${e.name}>
+        ${Ve(e)}
       </div>
       <div class="cells">
-        ${o.map(o=>{const a=(Math.max(o.s,e)-e)*s,l=(Math.min(o.e,i)-e)*s,c=Math.max(l-a,2),h=null!==r&&o.s<=this.now&&o.e>this.now,d=o.e<=this.now,p=h?r-a:0,u=h&&l-r>=110,m=u?p+8:8,g=this.focused?.programme.id===o.id;return B`<button
-            class="cell ${h?"running":""} ${d?"past":""} ${g?"focused":""} ${o.f?.fav?"fav":""}"
+        ${o.map(o=>{const a=(Math.max(o.s,t)-t)*i,l=(Math.min(o.e,s)-t)*i,c=Math.max(l-a,2),d=null!==r&&o.s<=this.now&&o.e>this.now,h=o.e<=this.now,p=d?r-a:0,u=d&&l-r>=110,m=u?p+8:8,g=this.focused?.programme.id===o.id;return I`<button
+            class="cell ${d?"running":""} ${h?"past":""} ${g?"focused":""} ${o.f?.fav?"fav":""}"
             style="left:${a}px;width:${c}px"
-            title=${`${Vt(n,o.s)} ${o.t}`}
-            @mouseenter=${()=>this.focusProgramme(o,t)}
-            @focus=${()=>this.focusProgramme(o,t)}
-            @click=${()=>this.tap(o,t)}
+            title=${`${Ge(n,o.s)} ${o.t}`}
+            @mouseenter=${()=>this.focusProgramme(o,e)}
+            @focus=${()=>this.focusProgramme(o,e)}
+            @click=${()=>this.tap(o,e)}
           >
-            ${h?B`<span class="elapsed" style="width:${p}px"></span>`:G}
-            ${c>24?B`<span class="inner ${u?"":"sticky"}" style="padding-left:${m}px">
+            ${d?I`<span class="elapsed" style="width:${p}px"></span>`:G}
+            ${c>24?I`<span class="inner ${u?"":"sticky"}" style="padding-left:${m}px">
                   <span class="ctitle">${o.t}</span>
-                  <span class="ctime">${Vt(n,o.s)} ${Lt(o.f)}</span>
+                  <span class="ctime">${Ge(n,o.s)} ${Ue(o.f)}</span>
                 </span>`:G}
           </button>`})}
       </div>
-    </div>`}};ne.styles=[Nt,a`
+    </div>`}};mt.styles=[Be,a`
       .header {
         padding-bottom: 4px;
       }
@@ -1042,7 +1042,7 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       }
       .inner.sticky {
         position: sticky;
-        left: ${o(se)}px;
+        left: ${o(ut)}px;
         width: fit-content;
         max-width: 100%;
       }
@@ -1078,30 +1078,649 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
           display: none;
         }
       }
-    `],t([ft()],ne.prototype,"day",void 0),t([ft()],ne.prototype,"focused",void 0),t([ft()],ne.prototype,"preview",void 0),t([ft()],ne.prototype,"searching",void 0),t([ft()],ne.prototype,"results",void 0),t([vt(".scroller")],ne.prototype,"scroller",void 0),t([vt(".search input")],ne.prototype,"searchInput",void 0),ne=t([pt("tv-planner-epg-card")],ne),window.customCards=window.customCards||[],window.customCards.push({type:"tv-planner-now-card",name:"TV Planner: On now",description:"What is on now on your channels, or only your favorites and live Twitch streamers.",preview:!1},{type:"tv-planner-next-card",name:"TV Planner: Up next",description:"What comes next, at 20:15 or at any other time.",preview:!1},{type:"tv-planner-epg-card",name:"TV Planner: Guide",description:"Programme guide grid with a line for the current time.",preview:!1}),console.info("%c TV PLANNER %c cards loaded","background:#03a9f4;color:#fff;border-radius:3px;padding:1px 4px","");let oe=class extends ht{constructor(){super(...arguments),this.config={},this.allChannels=[],this.ready=!1,this.label=t=>Ot(this.hass,{title:"e_title",mode:"e_mode",max_items:"e_max_items",show_progress:"e_show_progress",show_next:"e_show_next",hours_ahead:"e_hours_ahead",media_player:"e_media_player",tap_action:"e_tap_action",twitch_show:"e_twitch",twitch_entities:"e_twitch_entities",twitch_todo:"e_twitch_todo",twitch_sort:"e_twitch_sort",twitch_max:"e_twitch_max",times:"e_times",hour_width:"e_hour_width",row_height:"e_row_height",height:"e_height",show_preview:"e_show_preview",days:"e_days"}[t.name]??t.name)}setConfig(t){this.config=t}connectedCallback(){super.connectedCallback(),(customElements.get("ha-form")&&customElements.get("ha-entity-picker")?Promise.resolve():(re??=(async()=>{const t=await(window.loadCardHelpers?.());if(!t)return;const e=await t.createCardElement({type:"entities",entities:[]});await(e?.constructor?.getConfigElement?.())})(),re)).then(()=>this.ready=!0)}updated(){this.hass&&!this.allChannels.length&&Jt.get(this.hass).info().then(t=>this.allChannels=t.channels).catch(()=>{})}get kind(){const t=String(this.config.type??"");return t.includes("next")?"next":t.includes("epg")?"epg":"now"}schema(){const t=this.hass,e=t=>({select:{mode:"dropdown",options:t.map(([t,e])=>({value:t,label:e}))}}),i=[{name:"title",selector:{text:{}}},{name:"media_player",selector:{entity:{domain:"media_player"}}},{name:"tap_action",selector:e([["details",Ot(t,"e_tap_details")],["switch",Ot(t,"e_tap_switch")],["none",Ot(t,"e_tap_none")]])}];if("now"===this.kind){const s="for_you"===this.config.mode,r=[{name:"mode",selector:e([["channels",Ot(t,"e_mode_channels")],["for_you",Ot(t,"e_mode_for_you")]])},...i,{name:"max_items",selector:{number:{min:1,max:50,mode:"box"}}},{name:"show_progress",selector:{boolean:{}}},{name:"show_next",selector:{boolean:{}}}];return s&&(r.push({name:"hours_ahead",selector:{number:{min:1,max:48,mode:"box"}}},{name:"twitch_show",selector:{boolean:{}}}),this.config.twitch?.show&&r.push({name:"twitch_entities",selector:{entity:{multiple:!0,filter:{integration:"twitch",domain:"sensor"}}}},{name:"twitch_todo",selector:{entity:{domain:"todo"}}},{name:"twitch_sort",selector:e([["list",Ot(t,"e_sort_list")],["viewers",Ot(t,"e_sort_viewers")],["started",Ot(t,"e_sort_started")],["name",Ot(t,"e_sort_name")]])},{name:"twitch_max",selector:{number:{min:0,max:50,mode:"box"}}})),r}return"next"===this.kind?[...i,{name:"times",selector:{text:{}}},{name:"max_items",selector:{number:{min:1,max:50,mode:"box"}}}]:[...i,{name:"show_preview",selector:{boolean:{}}},{name:"days",selector:{number:{min:1,max:14,mode:"box"}}},{name:"hour_width",selector:{number:{min:120,max:600,step:10,mode:"box"}}},{name:"row_height",selector:{number:{min:40,max:100,mode:"box"}}},{name:"height",selector:{number:{min:0,max:2e3,step:10,mode:"box"}}}]}formData(){const t=this.config;return{...t,mode:t.mode??"channels",tap_action:t.tap_action??"details",show_progress:t.show_progress??!0,show_next:t.show_next??!0,show_preview:t.show_preview??!0,times:(t.times??["next","20:15","22:00"]).join(", "),twitch_show:t.twitch?.show??!1,twitch_entities:t.twitch?.entities??[],twitch_todo:t.twitch?.todo??"",twitch_sort:t.twitch?.sort??"list",twitch_max:t.twitch?.max??0}}changed(t){const e=t.detail.value,i={type:this.config.type};this.config.channels?.length&&(i.channels=this.config.channels);for(const[t,s]of Object.entries(e))t.startsWith("twitch_")||"type"===t||"channels"===t||"twitch"===t||""!==s&&null!=s&&("times"!==t?i[t]=s:i.times=String(s).split(/[,\s]+/).map(t=>t.trim()).filter(Boolean));if("now"===this.kind&&"for_you"===e.mode){const t={show:!!e.twitch_show};e.twitch_entities?.length&&(t.entities=e.twitch_entities),e.twitch_todo&&(t.todo=e.twitch_todo),e.twitch_sort&&"list"!==e.twitch_sort&&(t.sort=e.twitch_sort),e.twitch_max&&(t.max=Number(e.twitch_max)),i.twitch=t}this.fire(i)}fire(t){this.config=t,this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:t},bubbles:!0,composed:!0}))}setChannels(t){const e={...this.config};t.length?e.channels=t:delete e.channels,this.fire(e)}move(t,e){const i=[...this.config.channels??[]],s=t+e;s<0||s>=i.length||([i[t],i[s]]=[i[s],i[t]],this.setChannels(i))}render(){if(!this.hass)return G;const t=this.config.channels??[],e=new Map(this.allChannels.map(t=>[t.key,t])),i=this.allChannels.filter(e=>!t.includes(e.key));return B`
-      ${this.ready?B`<ha-form
+    `],e([ve()],mt.prototype,"day",void 0),e([ve()],mt.prototype,"focused",void 0),e([ve()],mt.prototype,"preview",void 0),e([ve()],mt.prototype,"searching",void 0),e([ve()],mt.prototype,"results",void 0),e([fe(".scroller")],mt.prototype,"scroller",void 0),e([fe(".search input")],mt.prototype,"searchInput",void 0),mt=e([pe("tv-planner-epg-card")],mt);const gt=/^(filme?|films?|movies?|kino|spielfilme?)$/i;function vt(e){return e.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()}function ft(e){if(e.folder.length&&gt.test(e.folder[0]))return!0;if(e.episode||e.series)return!1;const t=e.start&&e.stop?(e.stop-e.start)/60:0;return t>=75||function(e){return(e.genre??[]).some(e=>e>=16&&e<=31)}(e)&&t>=60}function _t(e,t){return"title"===t?[`t:${vt(e.title)}`,e.title]:e.series?[`s:${e.series}`,e.series_title||e.title]:e.folder.length>=2?[`f:${e.folder.join("/")}`,e.folder[e.folder.length-1]]:null}function wt(e){return[...e].sort((e,t)=>(t.start??0)-(e.start??0))}function bt(e,t,s,i){const r=wt(i),n=new Set(r.map(e=>e.series??"")),o=new Set(r.map(e=>e.channel??e.channel_name??"")),a=r[0];return{key:e,kind:t,title:s,items:r,latest:a?.start??0,unseen:r.filter(e=>!e.watched).length,series:1===n.size?a.series??null:null,channel:1===o.size?a.channel??null:null,channelName:1===o.size?a.channel_name??null:null,image:r.find(e=>e.image)?.image??null}}function $t(e){if(!e)return"";const t=e.match(/(\d+)\D+?(\d+)/);if(t&&/season|staffel|^s\d/i.test(e))return`S${Number(t[1])} E${Number(t[2])}`;const s=e.match(/(?:episode|folge|^e)\D*(\d+)/i);return s?`E${Number(s[1])}`:e}function xt(e,t){if(e)return`background-image:url('${encodeURI(e).replace(/'/g,"%27")}')`;const s=function(e){let t=0;for(const s of e)t=(31*t+s.charCodeAt(0))%360;return t}(t);return`background-image:linear-gradient(135deg, hsl(${s} 45% 34%), hsl(${(s+40)%360} 40% 18%))`}function yt(e,t){return e.states[t]?.attributes?.friendly_name??t}let kt=class extends de{constructor(){super(...arguments),this.players=[],this.busy=!1,this.error="",this.message="",this.keyHandler=e=>{"Escape"===e.key&&this.remove()}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this.keyHandler)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this.keyHandler)}async play(e){this.busy=!0,this.error="";try{await this.hass.callService("media_player","play_media",{entity_id:e,media_content_id:this.item.uri,media_content_type:this.item.type}),this.message=Fe(this.hass,"rec_playing",{p:yt(this.hass,e)})}catch(e){this.error=e?.message||Fe(this.hass,"error")}finally{this.busy=!1}}async setWatched(e){this.busy=!0,this.error="";try{await it.get(this.hass).setWatched([this.item.id],e),this.item={...this.item,watched:e}}catch(e){this.error=e?.message||Fe(this.hass,"error")}finally{this.busy=!1}}render(){const e=this.hass,t=this.item,s=tt(),i=null!=t.start?`${et(e,t.start,s)}, ${Ge(e,t.start)}${t.stop?` – ${Ge(e,t.stop)}`:""}`:"",r=[$t(t.episode),t.year?String(t.year):"",t.start&&t.stop?Qe(e,t.stop-t.start):""].filter(Boolean),n=this.channel?.name??t.channel_name??"";return I`
+      <div class="backdrop" @click=${()=>this.remove()}></div>
+      <div class="panel" role="dialog" aria-modal="true" aria-label=${t.title}>
+        <button class="close" @click=${()=>this.remove()} aria-label=${Fe(e,"close")}>
+          ${Oe(ye,"icon")}
+        </button>
+        <div class="image" style=${xt(t.image,t.series_title||t.title)}></div>
+        <div class="body">
+          ${n||i?I`<div class="channel">
+                ${this.channel?Ve(this.channel):G}
+                <div>
+                  <div class="ch-name">${n}</div>
+                  <div class="muted">${i}</div>
+                </div>
+              </div>`:G}
+          <h2>${t.title}</h2>
+          ${t.subtitle?I`<div class="subtitle">${t.subtitle}</div>`:G}
+          ${r.length?I`<div class="meta muted">${r.join(" · ")}</div>`:G}
+          ${t.description?I`<p class="desc">${t.description}</p>`:G}
+          <div class="path muted">${[...t.folder,t.title].join(" / ")}</div>
+          <div class="actions">
+            ${this.players.map(t=>I`<button
+                class="action tv"
+                ?disabled=${this.busy||"unavailable"===e.states[t]?.state}
+                @click=${()=>this.play(t)}
+              >
+                ${Oe(Ee,"icon")}<span>${Fe(e,"rec_play_on",{p:yt(e,t)})}</span>
+              </button>`)}
+            <button class="action" ?disabled=${this.busy} @click=${()=>this.setWatched(!t.watched)}>
+              ${Oe(t.watched?Me:Le,"icon")}
+              <span>${Fe(e,t.watched?"rec_mark_new":"rec_mark_seen")}</span>
+            </button>
+          </div>
+          ${this.players.length?G:I`<div class="muted small">${Fe(e,"rec_no_players")}</div>`}
+          ${this.message?I`<div class="ok">${this.message}</div>`:G}
+          ${this.error?I`<div class="error">${this.error}</div>`:G}
+        </div>
+      </div>
+    `}};kt.styles=[Be,rt,a`
+      .image {
+        height: 200px;
+      }
+      .path {
+        font-size: 0.8rem;
+        margin: 4px 0 6px;
+        word-break: break-word;
+      }
+      .ok {
+        color: var(--success-color, #4caf50);
+        margin-top: 10px;
+      }
+    `],e([ge({attribute:!1})],kt.prototype,"hass",void 0),e([ge({attribute:!1})],kt.prototype,"item",void 0),e([ge({attribute:!1})],kt.prototype,"channel",void 0),e([ge({attribute:!1})],kt.prototype,"players",void 0),e([ve()],kt.prototype,"busy",void 0),e([ve()],kt.prototype,"error",void 0),e([ve()],kt.prototype,"message",void 0),kt=e([pe("tv-planner-recording")],kt);const At=["subtitle","description","episode","off"],St="tv-planner-recordings-group";let Ct,Et=class extends ct{constructor(){super(...arguments),this.tab="all",this.searching=!1,this.query="",this.groupMode="rule",this.busy="",this.recLoading=!1,this.recPending=!1,this.recLoadedAt=0}static getStubConfig(){return{}}static async getConfigElement(){return await Promise.resolve().then(function(){return Mt}),document.createElement("tv-planner-card-editor")}getCardSize(){return 8}getGridOptions(){return{columns:"full",rows:8,min_rows:4}}setConfig(e){super.setConfig(e);const t=window.localStorage?.getItem(St);this.groupMode="rule"===t||"title"===t?t:e.group_by??"rule"}window(){return null}dataChanged(){super.dataChanged(),this.loadRecordings()}willUpdate(e){super.willUpdate(e),e.has("hass")&&this.hass&&!this.rec&&!this.recLoading&&this.loadRecordings(),e.has("now")&&this.rec&&this.now-this.recLoadedAt>300&&this.loadRecordings()}updated(e){super.updated(e),e.has("searching")&&this.searching&&this.searchInput?.focus()}async loadRecordings(e=!1){if(this.hass)if(this.recLoading)this.recPending=!0;else{this.recLoading=!0;try{this.rec=await it.get(this.hass).recordings(e),this.recError=void 0}catch(e){this.recError="not_loaded"===e?.code?Fe(this.hass,"not_loaded"):e?.message||String(e)}finally{this.recLoading=!1,this.recLoadedAt=this.now,this.recPending&&(this.recPending=!1,this.loadRecordings())}}}players(){if(this.config.players?.length)return this.config.players;const e=this.hass?.entities??{};return Object.values(e).filter(e=>"dlna_dmr"===e.platform&&e.entity_id.startsWith("media_player.")).map(e=>e.entity_id).sort()}setGroupMode(e){this.groupMode=e,this.folder=void 0,window.localStorage?.setItem(St,e)}setTab(e){this.tab=e,this.folder=void 0}toggleSearch(){const e=this.searchOpenOnPress??this.searching;this.searchOpenOnPress=void 0,this.searching=!e,e&&(this.query="")}open(e){this.hass&&function(e,t,s,i){const r=document.createElement("tv-planner-recording");r.hass=e,r.item=t,r.channel=s,r.players=i,document.body.appendChild(r)}(this.hass,e,e.channel?this.channel(e.channel):void 0,this.players())}async run(e,t){this.busy=e;try{await t(),await this.loadRecordings()}catch(e){window.alert(e?.message||Fe(this.hass,"error"))}finally{this.busy=""}}store(){return it.get(this.hass)}render(){if(!this.config)return G;const e=this.hass,t=this.rec,s=t?function(e,t){const s=new Map,i=[];for(const r of e){const e=_t(r,t);if(!e){i.push(r);continue}const n=s.get(e[0])??{title:e[1],items:[]};n.items.push(r),s.set(e[0],n)}const r=[];for(const[e,n]of s){const s=1===n.items.length?n.items[0]:null;"title"===t&&s&&!s.episode&&!s.series&&s.folder.length<2?i.push(s):r.push(bt(e,"folder",n.title,n.items))}r.sort((e,t)=>t.latest-e.latest);for(const e of wt(i))r.push(bt(`i:${e.id}`,ft(e)?"movie":"show",e.title,[e]));return r}(t.items,this.groupMode):[],i=this.folder?s.find(e=>e.key===this.folder):void 0,r=this.config.height?`max-height:${this.config.height}px`:"";return I`<ha-card>
+      <div class="header">
+        <div class="title">${this.config.title??Fe(e,"rec_title")}</div>
+        <button
+          class="icon-btn"
+          title=${Fe(e,"rec_refresh")}
+          aria-label=${Fe(e,"rec_refresh")}
+          @click=${()=>this.loadRecordings(!0)}
+        >
+          ${Oe(Te,"icon")}
+        </button>
+      </div>
+      ${t?this.renderRunning(t):G}
+      ${i?this.renderFolderBar(i):this.renderToolbar(t,s)}
+      <div class="content" style=${r}>${this.renderContent(t,s,i)}</div>
+    </ha-card>`}renderContent(e,t,s){const i=this.hass;if(this.recError)return I`<div class="message">${this.recError}</div>`;if(!e)return I`<div class="message">${Fe(i,"loading")}</div>`;const r=[];if(e.log_error&&r.push(I`<div class="note">${Fe(i,"rec_log_error",{e:e.log_error})}</div>`),"planned"===this.tab)return I`${this.renderPlanned(e)}`;if("failed"===this.tab)return this.renderFailed(e);if(!e.configured)return I`<div class="message">${Fe(i,"rec_not_configured")}</div>`;if(e.error)return I`<div class="message">${Fe(i,"rec_server_error",{e:e.error})}</div>`;if(s)return I`${r}${this.renderFolder(s,e)}`;if(this.searching&&this.query.trim()){const t=e.items.filter(e=>function(e,t){const s=vt(t);return!s||[e.title,e.subtitle,e.description,e.channel_name,e.series_title].filter(Boolean).some(e=>vt(String(e)).includes(s))}(e,this.query));return t.sort((e,t)=>(t.start??0)-(e.start??0)),t.length?I`${r}<div class="list">${t.map(e=>this.renderRow(e,!0))}</div>`:I`<div class="message">${Fe(i,"no_results")}</div>`}if(!e.items.length)return I`${r}<div class="message">${Fe(i,"rec_empty")}</div>`;if("new"===this.tab){const t=e.items.filter(e=>!e.watched).sort((e,t)=>(t.start??0)-(e.start??0));return t.length?I`${r}<div class="list">${t.map(e=>this.renderRow(e,!0))}</div>`:I`<div class="message">${Fe(i,"rec_no_new")}</div>`}const n=t.filter(e=>"folder"===e.kind),o=t.filter(e=>"movie"===e.kind),a=t.filter(e=>"show"===e.kind),l=n.reduce((e,t)=>e+t.items.length,0);return I`${r}
+    ${"movies"!==this.tab&&n.length?this.renderSection(Fe(i,"rec_series"),Fe(i,"rec_folders",{n:n.length,m:l}),n):G}
+    ${"series"!==this.tab&&o.length?this.renderSection(Fe(i,"rec_movies"),Fe(i,"rec_count_movies",{n:o.length}),o):G}
+    ${"series"!==this.tab&&a.length?this.renderSection(Fe(i,"rec_shows"),Fe(i,"rec_count_shows",{n:a.length}),a):G}`}renderToolbar(e,t){const s=this.hass,i=e?.items.filter(e=>!e.watched).length??0,r=e?.upcoming.length??0,n=e?.failed.length??0,o=[["all",Fe(s,"rec_all"),null],["series",Fe(s,"rec_series"),null],["movies",Fe(s,"rec_movies"),null],["new",Fe(s,"rec_new"),i||null]];!1!==this.config.show_scheduled&&e?.dvr&&o.push(["planned",Fe(s,"rec_planned"),r||null]),!1!==this.config.show_failed&&n&&o.push(["failed",Fe(s,"rec_failed"),n]);const a=!["planned","failed"].includes(this.tab),l=t.some(e=>"folder"===e.kind)||"title"===this.groupMode;return I`<div class="toolbar">
+      ${this.searching?I`<div class="search">
+            <input
+              type="search"
+              placeholder=${Fe(s,"search")}
+              .value=${this.query}
+              @input=${e=>this.query=e.target.value}
+              @keydown=${e=>{"Escape"===e.key&&(e.stopPropagation(),this.searching=!1,this.query="")}}
+              @blur=${e=>{e.target.value.trim()||(this.searching=!1)}}
+            />
+          </div>`:I`<div class="tabs">
+            ${o.map(([e,t,s])=>I`<button
+                class="chip ${"failed"===e?"bad":""}"
+                aria-pressed=${this.tab===e?"true":"false"}
+                @click=${()=>this.setTab(e)}
+              >
+                ${t}${null!=s?I`<span class="count">${s}</span>`:G}
+              </button>`)}
+          </div>`}
+      ${a&&!this.searching&&e?.items.length&&l?I`<button
+            class="chip group"
+            title=${Fe(s,"rule"===this.groupMode?"rec_group_rule":"rec_group_title")}
+            @click=${()=>this.setGroupMode("rule"===this.groupMode?"title":"rule")}
+          >
+            ${Oe(Pe,"icon small")}
+            <span>${Fe(s,"rule"===this.groupMode?"e_group_rule":"e_group_title")}</span>
+          </button>`:G}
+      ${a?I`<button
+            class="icon-btn"
+            aria-label=${this.searching?Fe(s,"close"):Fe(s,"search")}
+            title=${this.searching?Fe(s,"close"):Fe(s,"search")}
+            aria-pressed=${this.searching?"true":"false"}
+            @pointerdown=${()=>this.searchOpenOnPress=this.searching}
+            @click=${()=>this.toggleSearch()}
+          >
+            ${Oe(this.searching?ye:Ne,"icon")}
+          </button>`:G}
+    </div>`}renderRunning(e){const t=this.hass,s=e.upcoming.filter(e=>"recording"===e.status);return s.length?s.map(s=>{const i=s.channel?this.channel(s.channel):void 0,r=Math.min(100,Math.max(0,(this.now-s.start)/Math.max(s.stop-s.start,1)*100));return I`<div class="running">
+        <span class="rec-dot"></span>
+        <div class="rmain">
+          <div class="strong ellipsis">${Fe(t,"rec_recording_now",{t:s.title})}</div>
+          <div class="muted small ellipsis">
+            ${[i?.name??s.channel_name,`${Ge(t,s.start)} – ${Ge(t,s.stop)}`,Fe(t,"left",{d:Qe(t,s.stop-this.now)})].filter(Boolean).join(" · ")}
+          </div>
+          <div class="progress rec"><div style="width:${r}%"></div></div>
+        </div>
+        ${e.can_edit?I`<button
+              class="chip"
+              ?disabled=${!!this.busy}
+              @click=${()=>{window.confirm(Fe(t,"rec_stop_confirm"))&&this.run(`stop:${s.uuid}`,()=>this.store().stopTimer(s.uuid))}}
+            >
+              ${Fe(t,"rec_stop")}
+            </button>`:G}
+      </div>`}):G}renderSection(e,t,s){return I`<div class="section">
+        <span class="stitle">${e}</span><span class="muted">${t}</span>
+      </div>
+      <div class="grid">${s.map(e=>this.renderTile(e))}</div>`}renderTile(e){const t=this.hass,s=e.items[0],i=e.channel?this.channel(e.channel):void 0,r=i?.name??e.channelName,n="folder"===e.kind;let o;o=n?e.latest?Fe(t,"rec_last",{d:et(t,e.latest,this.now)}):"":[s.year?String(s.year):"",s.start?et(t,s.start,this.now):"",s.start&&s.stop?Qe(t,s.stop-s.start):""].filter(Boolean).join(" · ");const a=1===e.items.length?Fe(t,"rec_one_episode"):Fe(t,"rec_episodes",{n:e.items.length});return I`<button
+      class="tile ${n?"folder":""}"
+      @click=${()=>n?this.folder=e.key:this.open(s)}
+    >
+      <div class="thumb" style=${xt(e.image,e.title)}>
+        ${r?I`<span class="tag ch">${r}</span>`:G}
+        ${n?I`<span class="tag count">${a}</span>`:G}
+        ${e.unseen?I`<span class="tag new">${n?Fe(t,"rec_n_new",{n:e.unseen}):Fe(t,"rec_new_badge")}</span>`:G}
+      </div>
+      <div class="tt ellipsis">${e.title}</div>
+      <div class="tm muted ellipsis">${o}</div>
+    </button>`}renderRow(e,t){const s=this.hass,i=$t(e.episode),r=t?e.title:e.subtitle||e.title,n=t?e.subtitle||e.description:e.watched?Fe(s,"rec_seen"):e.description;return I`<button class="row ${e.watched?"seen":""}" @click=${()=>this.open(e)}>
+      <span class="state">${e.watched?Oe(Le,"icon small"):I`<span class="new-dot"></span>`}</span>
+      <div class="rthumb" style=${xt(e.image,e.series_title||e.title)}></div>
+      <div class="rmain">
+        <div class="rt ellipsis">${i?I`<span class="ep">${i}</span>`:G}${r}</div>
+        ${n?I`<div class="rd muted ellipsis">${n}</div>`:G}
+      </div>
+      <div class="rwhen muted">
+        ${e.start?I`<div>${et(s,e.start,this.now)} ${Ge(s,e.start)}</div>`:G}
+        ${e.start&&e.stop?I`<div>${Qe(s,e.stop-e.start)}</div>`:G}
+      </div>
+    </button>`}renderFolderBar(e){return I`<div class="toolbar">
+      <button class="crumb" @click=${()=>this.folder=void 0}>
+        ${Oe(ze,"icon")}<span>${Fe(this.hass,"rec_back")}</span>
+        <span class="muted ellipsis">/ ${e.title}</span>
+      </button>
+    </div>`}renderFolder(e,t){const s=this.hass,i=e.series?t.series.find(t=>t.id===e.series):void 0,r=e.series?t.upcoming.filter(t=>t.series===e.series):[],n=e.channel?this.channel(e.channel):void 0,o=[1===e.items.length?Fe(s,"rec_one_episode"):Fe(s,"rec_episodes",{n:e.items.length}),e.unseen?Fe(s,"rec_n_new",{n:e.unseen}):"",n?.name??e.channelName??""].filter(Boolean);return I`<div class="fhead">
+        <div class="fthumb" style=${xt(e.image,e.title)}></div>
+        <div class="finfo">
+          <div class="ftitle">${e.title}</div>
+          <div class="muted">${o.join(" · ")}</div>
+          ${i?I`<div class="rule">${this.ruleSummary(i)}</div>`:G}
+          <div class="factions">
+            ${e.unseen?I`<button
+                  class="chip"
+                  ?disabled=${!!this.busy}
+                  @click=${()=>this.run("seen",()=>this.store().setWatched(e.items.map(e=>e.id),!0))}
+                >
+                  ${Fe(s,"rec_mark_all")}
+                </button>`:G}
+            ${i?.rule&&t.can_edit?I`<button
+                  class="chip"
+                  ?disabled=${!!this.busy}
+                  @click=${()=>this.stopSeries(i)}
+                >
+                  ${Fe(s,"rec_stop_series")}
+                </button>`:G}
+          </div>
+        </div>
+      </div>
+      ${r.length?I`<div class="next">
+            ${Oe(Re,"icon small")}
+            <span class="ellipsis"
+              >${Fe(s,"rec_next",{d:`${et(s,r[0].start,this.now)} ${Ge(s,r[0].start)}`})}${r[0].subtitle?` · ${r[0].subtitle}`:""}</span
+            >
+            ${r.length>1?I`<span class="muted more">${Fe(s,"rec_more_planned",{n:r.length-1})}</span>`:G}
+          </div>`:G}
+      <div class="list">${e.items.map(e=>this.renderRow(e,!1))}</div>`}ruleSummary(e){const t=this.hass,s=e.channel?this.channel(e.channel)?.name??e.channel:Fe(t,"rec_all_channels"),i=[Fe(t,"rec_series_active"),s];return e.dedup&&i.push(`${Fe(t,"dedup")}: ${Fe(t,`dedup_${e.dedup}`)}`),i.join(" · ")}stopSeries(e){e.rule&&window.confirm(Fe(this.hass,"rec_stop_series_confirm",{t:e.title}))&&this.run(`rule:${e.rule}`,()=>this.store().removeRule(e.rule))}renderPlanned(e){const t=this.hass,s=new Map;for(const i of e.upcoming){const e=Xe(t,i.start);s.set(e,[...s.get(e)??[],i])}return I`${e.upcoming.length?[...s.entries()].map(([e,s])=>I`<div class="section">
+                <span class="stitle">${et(t,e+43200,this.now)}</span>
+              </div>
+              <div class="list">${s.map(e=>this.renderPlannedRow(e))}</div>`):I`<div class="message">${e.dvr_error??Fe(t,"rec_nothing_planned")}</div>`}
+      ${e.series.length?I`<div class="section">
+              <span class="stitle">${Fe(t,"rec_series_rules")}</span>
+              <span class="muted">${e.series.length}</span>
+            </div>
+            <div class="list">${e.series.map(t=>this.renderSeriesRule(t,e))}</div>`:G}`}renderPlannedRow(e){const t=this.hass,s=e.channel?this.channel(e.channel):void 0,i=!!e.programme_id;return I`<button
+      class="row planned"
+      ?disabled=${!i}
+      @click=${()=>{e.programme_id&&this.hass&&at(this.hass,{id:e.programme_id,s:e.start,e:e.stop,t:e.title,st:e.subtitle??void 0},s)}}
+    >
+      <span class="time">${Ge(t,e.start)}</span>
+      ${Ve(s??(e.channel_name?{name:e.channel_name,logo:null}:void 0))}
+      <div class="rmain">
+        <div class="rt ellipsis">
+          ${"recording"===e.status?I`<span class="rec-dot"></span> `:G}${e.title}
+          ${e.series?Oe(be,"flag series"):G}
+        </div>
+        ${e.subtitle?I`<div class="rd muted ellipsis">${e.subtitle}</div>`:G}
+      </div>
+      <div class="rwhen muted">${Qe(t,e.stop-e.start)}</div>
+    </button>`}renderSeriesRule(e,t){const s=this.hass,i=t.upcoming.find(t=>t.series===e.id),r=e.channel?this.channel(e.channel)?.name??e.channel:Fe(s,"rec_all_channels"),n=t.can_edit&&!!e.rule,o=[r];return i&&o.push(Fe(s,"rec_next",{d:`${et(s,i.start,this.now)} ${Ge(s,i.start)}`})),e.rule?e.error&&o.push(Fe(s,"rec_not_on_recorder")):o.push(Fe(s,"rec_external_rule")),I`<div class="row rule-row">
+      <span class="state">${Oe(be,"flag series")}</span>
+      <div class="rmain">
+        <div class="rt ellipsis">${e.title}</div>
+        <div class="rd muted ellipsis">${o.join(" · ")}</div>
+      </div>
+      ${n&&e.dedup?I`<select
+            .value=${e.dedup}
+            title=${Fe(s,"dedup")}
+            ?disabled=${!!this.busy}
+            @change=${t=>this.run(`dedup:${e.rule}`,()=>this.store().setDedup(e.rule,t.target.value))}
+          >
+            ${At.map(t=>I`<option value=${t} ?selected=${t===e.dedup}>${Fe(s,`dedup_${t}`)}</option>`)}
+          </select>`:e.dedup?I`<span class="muted small">${Fe(s,`dedup_${e.dedup}`)}</span>`:G}
+      ${n?I`<button
+            class="icon-btn"
+            title=${Fe(s,"rec_stop_series")}
+            aria-label=${Fe(s,"rec_stop_series")}
+            ?disabled=${!!this.busy}
+            @click=${()=>this.stopSeries(e)}
+          >
+            ${Oe(ye,"icon")}
+          </button>`:G}
+    </div>`}renderFailed(e){const t=this.hass;return e.failed.length?I`<div class="list">
+      ${e.failed.map(e=>{const s=e.channel?this.channel(e.channel):void 0;return I`<div class="row failed">
+          <span class="state">${Oe(He,"icon small")}</span>
+          <div class="rmain">
+            <div class="rt ellipsis">${e.title}${e.subtitle?` · ${e.subtitle}`:""}</div>
+            <div class="rd ellipsis">${e.status??Fe(t,"error")}</div>
+          </div>
+          <div class="rwhen muted">
+            <div>${et(t,e.start,this.now)} ${Ge(t,e.start)}</div>
+            <div>${s?.name??e.channel_name??""}</div>
+          </div>
+        </div>`})}
+    </div>`:I`<div class="message">${Fe(t,"rec_no_failed")}</div>`}};Et.styles=[Be,a`
+      .header {
+        padding-bottom: 4px;
+      }
+      .icon-btn {
+        border: none;
+        background: none;
+        color: var(--primary-text-color);
+        cursor: pointer;
+        padding: 6px;
+        border-radius: 50%;
+        display: flex;
+        flex: none;
+      }
+      .icon-btn[aria-pressed="true"] {
+        background: var(--tvp-surface-2);
+      }
+      .icon {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .icon.small {
+        width: 16px;
+        height: 16px;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 16px 8px;
+        min-height: 34px;
+      }
+      .tabs {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tabs .chip {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .count {
+        font-size: 0.75rem;
+        padding: 0 6px;
+        border-radius: 8px;
+        background: var(--tvp-surface-2);
+      }
+      .chip.bad .count {
+        background: color-mix(in srgb, var(--tvp-rec) 45%, transparent);
+      }
+      .chip.group {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .chip:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .search {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .search input {
+        width: 100%;
+        box-sizing: border-box;
+        font: inherit;
+        padding: 5px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--tvp-line);
+        background: var(--tvp-surface);
+        color: var(--primary-text-color);
+      }
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        border: none;
+        background: none;
+        color: var(--primary-text-color);
+        font: inherit;
+        cursor: pointer;
+        padding: 4px 0;
+      }
+      .content {
+        overflow-y: auto;
+        padding: 0 12px 12px;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .note {
+        margin: 0 4px 8px;
+        font-size: 0.85rem;
+        color: var(--warning-color, #ffa726);
+      }
+      .running {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 12px 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--tvp-rec) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--tvp-rec) 40%, transparent);
+      }
+      .running .rmain {
+        flex: 1;
+        min-width: 0;
+      }
+      .progress.rec {
+        margin-top: 6px;
+      }
+      .progress.rec > div {
+        background: var(--tvp-rec);
+      }
+      .strong {
+        font-weight: 600;
+      }
+      .small {
+        font-size: 0.8rem;
+      }
+      .section {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 10px 4px 8px;
+      }
+      .stitle {
+        font-weight: 600;
+        font-size: 1.02rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 14px 12px;
+      }
+      .tile {
+        display: block;
+        min-width: 0;
+        text-align: left;
+        border: none;
+        background: none;
+        padding: 0;
+        color: var(--primary-text-color);
+        font: inherit;
+        cursor: pointer;
+      }
+      .thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        background-size: cover;
+        background-position: center;
+        margin-bottom: 6px;
+      }
+      .tile.folder .thumb {
+        box-shadow:
+          0 -4px 0 -1px color-mix(in srgb, var(--primary-text-color) 14%, transparent),
+          0 -8px 0 -3px color-mix(in srgb, var(--primary-text-color) 7%, transparent);
+        margin-top: 8px;
+      }
+      .tile:hover .thumb {
+        filter: brightness(1.12);
+      }
+      .tag {
+        position: absolute;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        max-width: calc(100% - 16px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tag.ch {
+        top: 6px;
+        left: 6px;
+        max-width: 55%;
+      }
+      .tag.count {
+        top: 6px;
+        right: 6px;
+      }
+      .tag.new {
+        bottom: 6px;
+        right: 6px;
+        background: var(--tvp-accent);
+      }
+      .tt {
+        font-weight: 600;
+      }
+      .tm {
+        font-size: 0.82rem;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 6px;
+        border: none;
+        border-radius: 10px;
+        background: none;
+        color: var(--primary-text-color);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      button.row:hover:not(:disabled) {
+        background: var(--tvp-surface);
+      }
+      .row:disabled {
+        cursor: default;
+      }
+      .row.rule-row,
+      .row.failed {
+        cursor: default;
+      }
+      .row.seen .rmain,
+      .row.seen .rthumb {
+        opacity: 0.6;
+      }
+      .state {
+        width: 18px;
+        flex: none;
+        display: flex;
+        justify-content: center;
+        color: var(--tvp-muted);
+      }
+      .row.failed .state,
+      .row.failed .rd {
+        color: var(--error-color, #f44336);
+      }
+      .new-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--tvp-accent);
+      }
+      .rthumb {
+        flex: none;
+        width: 96px;
+        aspect-ratio: 16 / 9;
+        border-radius: 8px;
+        background-size: cover;
+        background-position: center;
+      }
+      .rmain {
+        flex: 1;
+        min-width: 0;
+      }
+      .rt {
+        font-weight: 600;
+      }
+      .ep {
+        color: var(--tvp-muted);
+        font-weight: 500;
+        margin-right: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .rd {
+        font-size: 0.85rem;
+      }
+      .rwhen {
+        flex: none;
+        text-align: right;
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .time {
+        flex: none;
+        width: 44px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .rt .rec-dot {
+        margin-right: 4px;
+      }
+      .row select {
+        font: inherit;
+        font-size: 0.8rem;
+        max-width: 40%;
+        color: var(--primary-text-color);
+        background: var(--tvp-surface);
+        border: 1px solid var(--tvp-line);
+        border-radius: 8px;
+        padding: 4px 6px;
+      }
+      .fhead {
+        display: flex;
+        gap: 16px;
+        margin: 4px 4px 12px;
+      }
+      .fthumb {
+        flex: none;
+        width: min(220px, 36%);
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        background-size: cover;
+        background-position: center;
+      }
+      .finfo {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .ftitle {
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .rule {
+        align-self: flex-start;
+        font-size: 0.82rem;
+        padding: 3px 10px;
+        border-radius: 12px;
+        color: var(--tvp-series);
+        border: 1px solid color-mix(in srgb, var(--tvp-series) 50%, transparent);
+        background: color-mix(in srgb, var(--tvp-series) 12%, transparent);
+      }
+      .factions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .next {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 4px 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--tvp-surface);
+        font-size: 0.9rem;
+      }
+      .next .more {
+        margin-left: auto;
+        flex: none;
+      }
+      @media (max-width: 500px) {
+        .rthumb {
+          display: none;
+        }
+        .fhead {
+          flex-direction: column;
+        }
+        .fthumb {
+          width: 100%;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        /* Leave the room to the tabs; the icon and its tooltip say enough. */
+        .chip.group span {
+          display: none;
+        }
+      }
+    `],e([ve()],Et.prototype,"rec",void 0),e([ve()],Et.prototype,"recError",void 0),e([ve()],Et.prototype,"tab",void 0),e([ve()],Et.prototype,"folder",void 0),e([ve()],Et.prototype,"searching",void 0),e([ve()],Et.prototype,"query",void 0),e([ve()],Et.prototype,"groupMode",void 0),e([ve()],Et.prototype,"busy",void 0),e([fe(".search input")],Et.prototype,"searchInput",void 0),Et=e([pe("tv-planner-recordings-card")],Et),window.customCards=window.customCards||[],window.customCards.push({type:"tv-planner-now-card",name:"TV Planner: On now",description:"What is on now on your channels, or only your favorites and live Twitch streamers.",preview:!1},{type:"tv-planner-next-card",name:"TV Planner: Up next",description:"What comes next, at 20:15 or at any other time.",preview:!1},{type:"tv-planner-epg-card",name:"TV Planner: Guide",description:"Programme guide grid with a line for the current time.",preview:!1},{type:"tv-planner-recordings-card",name:"TV Planner: Recordings",description:"Finished recordings in series folders, scheduled recordings and series rules; plays on DLNA players.",preview:!1}),console.info("%c TV PLANNER %c cards loaded","background:#03a9f4;color:#fff;border-radius:3px;padding:1px 4px","");let Lt=class extends de{constructor(){super(...arguments),this.config={},this.allChannels=[],this.ready=!1,this.label=e=>Fe(this.hass,{title:"e_title",mode:"e_mode",max_items:"e_max_items",show_progress:"e_show_progress",show_next:"e_show_next",hours_ahead:"e_hours_ahead",media_player:"e_media_player",tap_action:"e_tap_action",twitch_show:"e_twitch",twitch_entities:"e_twitch_entities",twitch_todo:"e_twitch_todo",twitch_sort:"e_twitch_sort",twitch_max:"e_twitch_max",times:"e_times",hour_width:"e_hour_width",row_height:"e_row_height",height:"e_height",show_preview:"e_show_preview",days:"e_days",players:"e_players",group_by:"e_group_by",show_scheduled:"e_show_scheduled",show_failed:"e_show_failed"}[e.name]??e.name)}setConfig(e){this.config=e}connectedCallback(){super.connectedCallback(),(customElements.get("ha-form")&&customElements.get("ha-entity-picker")?Promise.resolve():(Ct??=(async()=>{const e=await(window.loadCardHelpers?.());if(!e)return;const t=await e.createCardElement({type:"entities",entities:[]});await(t?.constructor?.getConfigElement?.())})(),Ct)).then(()=>this.ready=!0)}updated(){this.hass&&!this.allChannels.length&&it.get(this.hass).info().then(e=>this.allChannels=e.channels).catch(()=>{})}get kind(){const e=String(this.config.type??"");return e.includes("recordings")?"recordings":e.includes("next")?"next":e.includes("epg")?"epg":"now"}schema(){const e=this.hass,t=e=>({select:{mode:"dropdown",options:e.map(([e,t])=>({value:e,label:t}))}}),s=[{name:"title",selector:{text:{}}},{name:"media_player",selector:{entity:{domain:"media_player"}}},{name:"tap_action",selector:t([["details",Fe(e,"e_tap_details")],["switch",Fe(e,"e_tap_switch")],["none",Fe(e,"e_tap_none")]])}];if("now"===this.kind){const i="for_you"===this.config.mode,r=[{name:"mode",selector:t([["channels",Fe(e,"e_mode_channels")],["for_you",Fe(e,"e_mode_for_you")]])},...s,{name:"max_items",selector:{number:{min:1,max:50,mode:"box"}}},{name:"show_progress",selector:{boolean:{}}},{name:"show_next",selector:{boolean:{}}}];return i&&(r.push({name:"hours_ahead",selector:{number:{min:1,max:48,mode:"box"}}},{name:"twitch_show",selector:{boolean:{}}}),this.config.twitch?.show&&r.push({name:"twitch_entities",selector:{entity:{multiple:!0,filter:{integration:"twitch",domain:"sensor"}}}},{name:"twitch_todo",selector:{entity:{domain:"todo"}}},{name:"twitch_sort",selector:t([["list",Fe(e,"e_sort_list")],["viewers",Fe(e,"e_sort_viewers")],["started",Fe(e,"e_sort_started")],["name",Fe(e,"e_sort_name")]])},{name:"twitch_max",selector:{number:{min:0,max:50,mode:"box"}}})),r}return"recordings"===this.kind?[{name:"title",selector:{text:{}}},{name:"players",selector:{entity:{multiple:!0,filter:{domain:"media_player"}}}},{name:"group_by",selector:t([["rule",Fe(e,"e_group_rule")],["title",Fe(e,"e_group_title")]])},{name:"show_scheduled",selector:{boolean:{}}},{name:"show_failed",selector:{boolean:{}}},{name:"height",selector:{number:{min:0,max:2e3,step:10,mode:"box"}}}]:"next"===this.kind?[...s,{name:"times",selector:{text:{}}},{name:"max_items",selector:{number:{min:1,max:50,mode:"box"}}}]:[...s,{name:"show_preview",selector:{boolean:{}}},{name:"days",selector:{number:{min:1,max:14,mode:"box"}}},{name:"hour_width",selector:{number:{min:120,max:600,step:10,mode:"box"}}},{name:"row_height",selector:{number:{min:40,max:100,mode:"box"}}},{name:"height",selector:{number:{min:0,max:2e3,step:10,mode:"box"}}}]}formData(){const e=this.config;return{...e,mode:e.mode??"channels",tap_action:e.tap_action??"details",show_progress:e.show_progress??!0,show_next:e.show_next??!0,show_preview:e.show_preview??!0,show_scheduled:e.show_scheduled??!0,show_failed:e.show_failed??!0,group_by:e.group_by??"rule",players:e.players??[],times:(e.times??["next","20:15","22:00"]).join(", "),twitch_show:e.twitch?.show??!1,twitch_entities:e.twitch?.entities??[],twitch_todo:e.twitch?.todo??"",twitch_sort:e.twitch?.sort??"list",twitch_max:e.twitch?.max??0}}changed(e){const t=e.detail.value,s={type:this.config.type};this.config.channels?.length&&(s.channels=this.config.channels);for(const[e,i]of Object.entries(t))e.startsWith("twitch_")||"type"===e||"channels"===e||"twitch"===e||""!==i&&null!=i&&(Array.isArray(i)&&!i.length||("times"!==e?s[e]=i:s.times=String(i).split(/[,\s]+/).map(e=>e.trim()).filter(Boolean)));if("now"===this.kind&&"for_you"===t.mode){const e={show:!!t.twitch_show};t.twitch_entities?.length&&(e.entities=t.twitch_entities),t.twitch_todo&&(e.todo=t.twitch_todo),t.twitch_sort&&"list"!==t.twitch_sort&&(e.sort=t.twitch_sort),t.twitch_max&&(e.max=Number(t.twitch_max)),s.twitch=e}this.fire(s)}fire(e){this.config=e,this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:e},bubbles:!0,composed:!0}))}setChannels(e){const t={...this.config};e.length?t.channels=e:delete t.channels,this.fire(t)}move(e,t){const s=[...this.config.channels??[]],i=e+t;i<0||i>=s.length||([s[e],s[i]]=[s[i],s[e]],this.setChannels(s))}render(){if(!this.hass)return G;const e=this.config.channels??[],t=new Map(this.allChannels.map(e=>[e.key,e])),s=this.allChannels.filter(t=>!e.includes(t.key));return I`
+      ${this.ready?I`<ha-form
             .hass=${this.hass}
             .data=${this.formData()}
             .schema=${this.schema()}
             .computeLabel=${this.label}
             @value-changed=${this.changed}
           ></ha-form>`:G}
+      ${"recordings"===this.kind?G:this.renderChannels(e,t,s)}
+    `}renderChannels(e,t,s){return this.hass?I`
       <div class="channels">
-        <div class="label">${Ot(this.hass,"e_channels")}</div>
-        ${t.map((i,s)=>B`<div class="sel">
-            <span class="name">${e.get(i)?.name??i}</span>
-            <button @click=${()=>this.move(s,-1)} ?disabled=${0===s}>${Pt(St,"i")}</button>
-            <button @click=${()=>this.move(s,1)} ?disabled=${s===t.length-1}>
-              ${Pt(Ct,"i")}
+        <div class="label">${Fe(this.hass,"e_channels")}</div>
+        ${e.map((s,i)=>I`<div class="sel">
+            <span class="name">${t.get(s)?.name??s}</span>
+            <button @click=${()=>this.move(i,-1)} ?disabled=${0===i}>${Oe(Se,"i")}</button>
+            <button @click=${()=>this.move(i,1)} ?disabled=${i===e.length-1}>
+              ${Oe(Ce,"i")}
             </button>
-            <button @click=${()=>this.setChannels(t.filter(t=>t!==i))}>${Pt($t,"i")}</button>
+            <button @click=${()=>this.setChannels(e.filter(e=>e!==s))}>${Oe(ye,"i")}</button>
           </div>`)}
         <div class="pool">
-          ${i.map(e=>B`<button class="add" @click=${()=>this.setChannels([...t,e.key])}>+ ${e.name}</button>`)}
+          ${s.map(t=>I`<button class="add" @click=${()=>this.setChannels([...e,t.key])}>+ ${t.name}</button>`)}
         </div>
-        ${t.length?B`<button class="link" @click=${()=>this.setChannels([])}>${Ot(this.hass,"e_all")}</button>`:G}
+        ${e.length?I`<button class="link" @click=${()=>this.setChannels([])}>${Fe(this.hass,"e_all")}</button>`:G}
       </div>
-    `}};oe.styles=a`
+    `:G}};Lt.styles=a`
     .channels {
       margin-top: 16px;
     }
@@ -1157,4 +1776,4 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       padding: 0;
       font: inherit;
     }
-  `,t([gt({attribute:!1})],oe.prototype,"hass",void 0),t([ft()],oe.prototype,"config",void 0),t([ft()],oe.prototype,"allChannels",void 0),t([ft()],oe.prototype,"ready",void 0),oe=t([pt("tv-planner-card-editor")],oe);var ae=Object.freeze({__proto__:null,get TvPlannerCardEditor(){return oe}});
+  `,e([ge({attribute:!1})],Lt.prototype,"hass",void 0),e([ve()],Lt.prototype,"config",void 0),e([ve()],Lt.prototype,"allChannels",void 0),e([ve()],Lt.prototype,"ready",void 0),Lt=e([pe("tv-planner-card-editor")],Lt);var Mt=Object.freeze({__proto__:null,get TvPlannerCardEditor(){return Lt}});

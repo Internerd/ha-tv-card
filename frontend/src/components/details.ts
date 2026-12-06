@@ -9,6 +9,184 @@ import type { Channel, Dedup, HomeAssistant, Info, Programme, ProgrammeDetail } 
 import { channelBadge } from "./common";
 import { ICONS, icon } from "./icons";
 
+/** Look of the pop-up dialogs (programme and recording details). */
+export const dialogStyles = css`
+  :host {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .panel {
+    position: relative;
+    width: min(560px, calc(100vw - 24px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    background: var(--card-background-color, #1c1d21);
+    border-radius: var(--ha-card-border-radius, 16px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  }
+  .close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    border: none;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .image {
+    height: 220px;
+    background-size: cover;
+    background-position: center;
+  }
+  .body {
+    padding: 18px 20px 20px;
+  }
+  .channel {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ch-name {
+    font-weight: 600;
+  }
+  h2 {
+    margin: 6px 0 2px;
+    font-size: 1.4rem;
+    line-height: 1.25;
+    padding-right: 36px;
+  }
+  .subtitle {
+    font-size: 1.02rem;
+    margin-bottom: 4px;
+  }
+  .meta {
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+  }
+  .progress.big {
+    height: 5px;
+    margin: 8px 0 12px;
+  }
+  .rec-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px;
+    font-weight: 500;
+  }
+  .desc {
+    line-height: 1.5;
+    margin: 8px 0 16px;
+    white-space: pre-line;
+    color: var(--primary-text-color);
+    opacity: 0.9;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--tvp-line);
+    background: var(--tvp-surface);
+    color: var(--primary-text-color);
+    cursor: pointer;
+  }
+  .action:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .action[aria-pressed="true"].fav {
+    color: var(--tvp-fav);
+    border-color: var(--tvp-fav);
+    background: color-mix(in srgb, var(--tvp-fav) 15%, transparent);
+  }
+  .action[aria-pressed="true"].series {
+    color: var(--tvp-series);
+    border-color: var(--tvp-series);
+    background: color-mix(in srgb, var(--tvp-series) 15%, transparent);
+  }
+  .action[aria-pressed="true"].once {
+    color: var(--tvp-rec);
+    border-color: var(--tvp-rec);
+    background: color-mix(in srgb, var(--tvp-rec) 15%, transparent);
+  }
+  .action[aria-pressed="true"].rem {
+    color: var(--tvp-reminder);
+    border-color: var(--tvp-reminder);
+    background: color-mix(in srgb, var(--tvp-reminder) 15%, transparent);
+  }
+  .action.tv {
+    background: var(--tvp-accent);
+    border-color: var(--tvp-accent);
+    color: var(--text-primary-color, #fff);
+  }
+  .link {
+    border: none;
+    background: none;
+    color: var(--tvp-accent);
+    cursor: pointer;
+    font: inherit;
+    padding: 0 4px;
+  }
+  .small {
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+  .dedup {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+  }
+  .dedup select {
+    font: inherit;
+    color: var(--primary-text-color, #e1e1e1);
+    background: var(--tvp-surface);
+    border: 1px solid var(--tvp-line);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .error {
+    color: var(--error-color, #f44336);
+    margin-top: 10px;
+  }
+`;
+
 const DEDUP_MODES: Dedup[] = ["subtitle", "description", "episode", "off"];
 
 export function switchChannel(hass: HomeAssistant, mediaPlayer: string, channel: Channel): void {
@@ -265,185 +443,7 @@ export class TvPlannerDetails extends LitElement {
     </button>`;
   }
 
-  static styles = [
-    cardStyles,
-    css`
-      :host {
-        position: fixed;
-        inset: 0;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
-        color: var(--primary-text-color, #e1e1e1);
-      }
-      .backdrop {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.6);
-      }
-      .panel {
-        position: relative;
-        width: min(560px, calc(100vw - 24px));
-        max-height: calc(100vh - 48px);
-        overflow: auto;
-        background: var(--card-background-color, #1c1d21);
-        border-radius: var(--ha-card-border-radius, 16px);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-      }
-      .close {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 1;
-        border: none;
-        background: rgba(0, 0, 0, 0.45);
-        color: #fff;
-        border-radius: 50%;
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-      }
-      .icon {
-        width: 20px;
-        height: 20px;
-        flex: none;
-      }
-      .image {
-        height: 220px;
-        background-size: cover;
-        background-position: center;
-      }
-      .body {
-        padding: 18px 20px 20px;
-      }
-      .channel {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        margin-bottom: 10px;
-      }
-      .ch-name {
-        font-weight: 600;
-      }
-      h2 {
-        margin: 6px 0 2px;
-        font-size: 1.4rem;
-        line-height: 1.25;
-        padding-right: 36px;
-      }
-      .subtitle {
-        font-size: 1.02rem;
-        margin-bottom: 4px;
-      }
-      .meta {
-        font-size: 0.9rem;
-        margin-bottom: 10px;
-      }
-      .progress.big {
-        height: 5px;
-        margin: 8px 0 12px;
-      }
-      .rec-state {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 6px 0 10px;
-        font-weight: 500;
-      }
-      .desc {
-        line-height: 1.5;
-        margin: 8px 0 16px;
-        white-space: pre-line;
-        color: var(--primary-text-color);
-        opacity: 0.9;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 8px;
-      }
-      .action {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font: inherit;
-        font-size: 0.9rem;
-        padding: 8px 14px;
-        border-radius: 20px;
-        border: 1px solid var(--tvp-line);
-        background: var(--tvp-surface);
-        color: var(--primary-text-color);
-        cursor: pointer;
-      }
-      .action:disabled {
-        opacity: 0.45;
-        cursor: default;
-      }
-      .action[aria-pressed="true"].fav {
-        color: var(--tvp-fav);
-        border-color: var(--tvp-fav);
-        background: color-mix(in srgb, var(--tvp-fav) 15%, transparent);
-      }
-      .action[aria-pressed="true"].series {
-        color: var(--tvp-series);
-        border-color: var(--tvp-series);
-        background: color-mix(in srgb, var(--tvp-series) 15%, transparent);
-      }
-      .action[aria-pressed="true"].once {
-        color: var(--tvp-rec);
-        border-color: var(--tvp-rec);
-        background: color-mix(in srgb, var(--tvp-rec) 15%, transparent);
-      }
-      .action[aria-pressed="true"].rem {
-        color: var(--tvp-reminder);
-        border-color: var(--tvp-reminder);
-        background: color-mix(in srgb, var(--tvp-reminder) 15%, transparent);
-      }
-      .action.tv {
-        background: var(--tvp-accent);
-        border-color: var(--tvp-accent);
-        color: var(--text-primary-color, #fff);
-      }
-      .link {
-        border: none;
-        background: none;
-        color: var(--tvp-accent);
-        cursor: pointer;
-        font: inherit;
-        padding: 0 4px;
-      }
-      .small {
-        font-size: 0.8rem;
-        margin-top: 10px;
-      }
-      .dedup {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px 10px;
-        margin-top: 12px;
-        font-size: 0.85rem;
-      }
-      .dedup select {
-        font: inherit;
-        color: var(--primary-text-color, #e1e1e1);
-        background: var(--tvp-surface);
-        border: 1px solid var(--tvp-line);
-        border-radius: 8px;
-        padding: 4px 8px;
-      }
-      .error {
-        color: var(--error-color, #f44336);
-        margin-top: 10px;
-      }
-    `,
-  ];
+  static styles = [cardStyles, dialogStyles];
 }
 
 declare global {

@@ -123,3 +123,81 @@ export interface EpgCardConfig extends BaseCardConfig {
   show_preview?: boolean;
   days?: number;
 }
+
+/** A finished recording on the media server. */
+export interface Recording {
+  id: string;
+  uri: string;
+  type: string;
+  folder: string[];
+  title: string;
+  subtitle?: string | null;
+  episode?: string | null;
+  description?: string | null;
+  start: number | null;
+  stop?: number;
+  channel?: string | null;
+  channel_name?: string | null;
+  image?: string | null;
+  genre?: number[];
+  year?: number | null;
+  /** Tvheadend series rule (auto-recording) that recorded it. */
+  series?: string | null;
+  series_title?: string | null;
+  watched: boolean;
+}
+
+export interface UpcomingRecording {
+  uuid: string;
+  title: string;
+  subtitle?: string | null;
+  start: number;
+  stop: number;
+  status: "scheduled" | "recording";
+  channel: string | null;
+  channel_name?: string | null;
+  rule?: string | null;
+  series?: string | null;
+  programme_id: string | null;
+}
+
+export interface SeriesRule {
+  id: string;
+  rule: string | null;
+  title: string;
+  channel: string | null;
+  enabled: boolean;
+  dedup: Dedup | null;
+  error: string | null;
+}
+
+export interface FailedRecording {
+  title: string;
+  subtitle?: string | null;
+  start: number;
+  stop: number;
+  channel: string | null;
+  channel_name?: string | null;
+  status?: string | null;
+}
+
+export interface RecordingsData {
+  configured: boolean;
+  error?: string | null;
+  log_error?: string | null;
+  items: Recording[];
+  series: SeriesRule[];
+  failed: FailedRecording[];
+  upcoming: UpcomingRecording[];
+  dvr: boolean;
+  dvr_error?: string | null;
+  can_edit: boolean;
+}
+
+export interface RecordingsCardConfig extends BaseCardConfig {
+  show_scheduled?: boolean;
+  show_failed?: boolean;
+  group_by?: "rule" | "title";
+  players?: string[];
+  height?: number;
+}

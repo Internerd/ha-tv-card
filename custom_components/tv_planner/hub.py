@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CH_ALIASES,
@@ -30,10 +31,12 @@ from .const import (
     EVENT_TYPE_FAVORITE,
     EVENT_TYPE_REMINDER,
     KEEP_PAST_HOURS,
+    LIBRARY_TTL,
     OPT_CHANNEL_SETTINGS,
     OPT_CHANNEL_SORT,
     OPT_CHANNELS,
     OPT_DAYS_AHEAD,
+    OPT_LIBRARY,
     OPT_REMINDER_LEAD,
     OPT_RULES_ADMIN_ONLY,
     RULE_FAVORITE,
@@ -44,11 +47,13 @@ from .const import (
     SORT_NAME,
     SORT_NUMBER,
     STORAGE_KEY_CACHE,
+    STORAGE_KEY_LIBRARY,
     STORAGE_KEY_RULES,
     STORAGE_VERSION,
     TVH_RETENTION_FOREVER,
     TVH_RETENTION_ON_REMOVE,
 )
+from .library import LibraryError, async_scan, match_files, parse_name
 from .models import (
     Channel,
     Programme,
@@ -104,6 +109,14 @@ class TvPlannerHub:
             hass, STORAGE_VERSION, STORAGE_KEY_CACHE, private=True
         )
         self._cache: dict[str, Any] = {}
+        self._library_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY_LIBRARY
+        )
+        # Seen/unseen marks set in Home Assistant, by file key.
+        self.watched: dict[str, bool] = {}
+        self._library: dict[str, Any] | None = None
+        self._library_time = 0.0
+        self._library_lock = asyncio.Lock()
         self._last_cleanup = 0.0
         self.event_callback: Callable[[str, dict[str, Any]], None] | None = None
 
@@ -125,6 +138,11 @@ class TvPlannerHub:
         return int(self.options.get(OPT_REMINDER_LEAD, DEFAULT_REMINDER_LEAD))
 
     @property
+    def library_uri(self) -> str | None:
+        """Media source folder with the finished recordings, if configured."""
+        return self.options.get(OPT_LIBRARY) or None
+
+    @property
     def dvr(self) -> TvheadendSource | None:
         """The Tvheadend source used for recordings, if any."""
         candidates = [
@@ -144,6 +162,10 @@ class TvPlannerHub:
                 continue
             self.rules[rule.id] = rule
         self._cache = await self._cache_store.async_load() or {}
+        library = await self._library_store.async_load() or {}
+        self.watched = {
+            str(k): bool(v) for k, v in (library.get("watched") or {}).items()
+        }
 
         for subentry in self.entry.subentries.values():
             try:
@@ -731,6 +753,182 @@ class TvPlannerHub:
             raise HomeAssistantError(f"Tvheadend: {err}") from err
         await self._async_poll_dvr(dvr)
 
+    # ----------------------------------------------------------- library
+
+    async def async_library(self, force: bool = False) -> dict[str, Any]:
+        """Finished recordings on the media server, with their programme data."""
+        uri = self.library_uri
+        if not uri:
+            return {"configured": False, "items": [], "series": [], "failed": []}
+        async with self._library_lock:
+            fresh = time.time() - self._library_time < LIBRARY_TTL
+            if force or self._library is None or not fresh:
+                self._library = await self._async_read_library(uri)
+                self._library_time = time.time()
+        data = self._library
+        items = [
+            {**item, "watched": self.watched.get(item["id"], item["watched"])}
+            for item in data["items"]
+        ]
+        return {**data, "items": items}
+
+    async def async_set_watched(self, keys: list[str], watched: bool) -> None:
+        """Mark recordings as seen or new."""
+        for key in keys:
+            self.watched[key] = watched
+        self._save_watched()
+        self._notify("library")
+
+    def _save_watched(self) -> None:
+        self._library_store.async_delay_save(lambda: {"watched": self.watched}, 2)
+
+    async def async_stop_recording(self, uuid: str) -> None:
+        """Stop a running recording; what was recorded so far is kept."""
+        dvr = self.dvr
+        if dvr is None:
+            raise HomeAssistantError("No recorder configured")
+        try:
+            await dvr.async_stop(uuid)
+        except SourceError as err:
+            raise HomeAssistantError(f"Tvheadend: {err}") from err
+        await self._async_poll_dvr(dvr)
+
+    async def _async_read_library(self, uri: str) -> dict[str, Any]:
+        dvr = self.dvr
+        log: list[dict[str, Any]] = []
+        autorecs: list[dict[str, Any]] = []
+        log_error: str | None = None
+        try:
+            files = await async_scan(self.hass, uri)
+        except LibraryError as err:
+            return {
+                "configured": True,
+                "error": str(err),
+                "items": [],
+                "series": [],
+                "failed": [],
+            }
+        if dvr is not None:
+            try:
+                log, autorecs = await asyncio.gather(
+                    dvr.async_recorded(), dvr.async_autorecs()
+                )
+            except SourceError as err:
+                log_error = str(err)
+        tz = dt_util.get_default_time_zone()
+        keys = self._tvh_channel_keys(dvr) if dvr else {}
+        rules_by_dvr = {r.dvr_uuid: r for r in self.rules.values() if r.dvr_uuid}
+        titles = {a["uuid"]: _autorec_title(a) for a in autorecs}
+        items: list[dict[str, Any]] = []
+        for file, entry in match_files(files, log, tz):
+            title, start, channel_name = parse_name(file.title, tz)
+            item: dict[str, Any] = {
+                "id": file.key,
+                "uri": file.uri,
+                "type": file.media_type,
+                "folder": list(file.folder),
+                "title": title,
+                "start": start,
+                "channel_name": channel_name,
+                "image": file.thumbnail,
+                "watched": False,
+            }
+            if entry is not None:
+                rule = rules_by_dvr.get(entry["autorec"] or "")
+                item.update(
+                    title=entry["title"] or title,
+                    subtitle=entry["subtitle"],
+                    episode=entry["episode"],
+                    description=entry["description"],
+                    start=entry["start"],
+                    stop=entry["stop"],
+                    channel=keys.get(entry["channel"] or ""),
+                    channel_name=entry["channel_name"] or channel_name,
+                    image=entry["image"] or file.thumbnail,
+                    genre=entry["genre"],
+                    year=entry["year"],
+                    series=entry["autorec"],
+                    series_title=rule.title
+                    if rule
+                    else titles.get(entry["autorec"] or "") or entry["autorec_caption"],
+                    watched=entry["watched"],
+                )
+            items.append(item)
+        if files:
+            # Forget marks of files that are gone.
+            present = {item["id"] for item in items}
+            if any(key not in present for key in self.watched):
+                self.watched = {k: v for k, v in self.watched.items() if k in present}
+                self._save_watched()
+        since = time.time() - 14 * 86400
+        failed = [
+            {
+                "title": e["title"],
+                "subtitle": e["subtitle"],
+                "start": e["start"],
+                "stop": e["stop"],
+                "channel": keys.get(e["channel"] or ""),
+                "channel_name": e["channel_name"],
+                "status": e["status"],
+            }
+            for e in log
+            if e["failed"] and e["start"] >= since
+        ]
+        return {
+            "configured": True,
+            "error": None,
+            "log_error": log_error,
+            "items": items,
+            "series": self._series_overview(autorecs, keys),
+            "failed": failed,
+        }
+
+    def _series_overview(
+        self, autorecs: list[dict[str, Any]], keys: dict[str, str]
+    ) -> list[dict[str, Any]]:
+        """Series recordings on the recorder, ours editable, others read-only."""
+        modes = {number: name for name, number in DEDUP_MODES.items()}
+        ours = {r.dvr_uuid: r for r in self.rules.values() if r.type == RULE_SERIES}
+        out: list[dict[str, Any]] = []
+        for autorec in autorecs:
+            rule = ours.pop(autorec["uuid"], None)
+            out.append(
+                {
+                    "id": autorec["uuid"],
+                    "rule": rule.id if rule else None,
+                    "title": rule.title if rule else _autorec_title(autorec),
+                    "channel": keys.get(autorec["channel"] or ""),
+                    "enabled": autorec["enabled"],
+                    "dedup": rule.dedup
+                    if rule and rule.dedup
+                    else modes.get(autorec["record"]),
+                    "error": None,
+                }
+            )
+        # Series rules of TV Planner that the recorder does not have (yet).
+        for rule in ours.values():
+            out.append(
+                {
+                    "id": rule.id,
+                    "rule": rule.id,
+                    "title": rule.title,
+                    "channel": rule.channel,
+                    "enabled": True,
+                    "dedup": rule.dedup,
+                    "error": rule.error or "not_on_recorder",
+                }
+            )
+        return sorted(out, key=lambda s: s["title"].casefold())
+
+    def _tvh_channel_keys(self, dvr: TvheadendSource) -> dict[str, str]:
+        """Tvheadend channel uuid → channel key."""
+        out: dict[str, str] = {}
+        for key, channel in self.all_channels.items():
+            for source_id, ref in channel.members:
+                if source_id == dvr.id:
+                    out[ref] = key
+        return out
+
     # --------------------------------------------------------------- DVR
 
     async def _async_poll_dvr(self, dvr: TvheadendSource) -> None:
@@ -743,11 +941,7 @@ class TvPlannerHub:
                 self._notify("dvr")
             return
         self.dvr_error = None
-        by_uuid: dict[str, str] = {}
-        for key, channel in self.all_channels.items():
-            for source_id, ref in channel.members:
-                if source_id == dvr.id:
-                    by_uuid[ref] = key
+        by_uuid = self._tvh_channel_keys(dvr)
         for entry in entries:
             entry["key"] = by_uuid.get(entry.get("channel") or "")
             entry["rule"] = _rule_from_comment(entry.get("comment", ""), dvr.tag)
@@ -757,6 +951,7 @@ class TvPlannerHub:
         if signature != self._dvr_signature:
             self._dvr_signature = signature
             self.dvr_entries = entries
+            self._library_time = 0
             self._notify("dvr")
         await self._async_retry_rules(dvr)
         await self._async_migrate_dedup(dvr)
@@ -928,6 +1123,12 @@ def _number_key(channel: Channel) -> tuple[int, float, str]:
         return (0, float(channel.number or ""), channel.name.casefold())
     except ValueError:
         return (1, 0.0, channel.name.casefold())
+
+
+def _autorec_title(autorec: dict[str, Any]) -> str:
+    """Readable title of a Tvheadend series rule (its title is a regex)."""
+    title = str(autorec.get("title") or "").strip("^$").replace("\\", "")
+    return title.replace(".*", "*") or "?"
 
 
 def _rule_from_comment(comment: str, tag: str) -> str | None:

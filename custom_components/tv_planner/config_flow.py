@@ -80,6 +80,7 @@ from .const import (
     OPT_CHANNEL_SORT,
     OPT_CHANNELS,
     OPT_DAYS_AHEAD,
+    OPT_LIBRARY,
     OPT_REMINDER_LEAD,
     OPT_RULES_ADMIN_ONLY,
     SORT_NAME,
@@ -525,7 +526,8 @@ class TvPlannerOptionsFlow(OptionsFlow):
         if self._hub() is None:
             return self.async_abort(reason="not_loaded")
         return self.async_show_menu(
-            step_id="init", menu_options=["channels", "channel", "general"]
+            step_id="init",
+            menu_options=["channels", "channel", "recordings", "general"],
         )
 
     def _channel_options(self) -> list[SelectOptionDict]:
@@ -664,6 +666,51 @@ class TvPlannerOptionsFlow(OptionsFlow):
                 "channel": channel.name if channel else self._channel,
                 "key": self._channel,
             },
+        )
+
+    async def async_step_recordings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Media server folder that holds the finished recordings."""
+        options = self.config_entry.options
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            library = str(user_input.get(OPT_LIBRARY) or "").strip().rstrip("/")
+            if library and not library.startswith("media-source://"):
+                errors[OPT_LIBRARY] = "invalid_library"
+            else:
+                data = {**options}
+                if library:
+                    data[OPT_LIBRARY] = library
+                else:
+                    data.pop(OPT_LIBRARY, None)
+                return self.async_create_entry(data=data)
+        choices = [
+            SelectOptionDict(
+                value=f"media-source://dlna_dms/{entry.data['source_id']}",
+                label=entry.title,
+            )
+            for entry in self.hass.config_entries.async_entries("dlna_dms")
+            if entry.data.get("source_id")
+        ]
+        current = options.get(OPT_LIBRARY)
+        if current and all(c["value"] != current for c in choices):
+            choices.append(SelectOptionDict(value=current, label=current))
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    OPT_LIBRARY, description={"suggested_value": current}
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=choices,
+                        custom_value=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(
+            step_id="recordings", data_schema=schema, errors=errors
         )
 
     async def async_step_general(

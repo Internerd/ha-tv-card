@@ -1,8 +1,8 @@
 # TV Planner for Home Assistant
 
 A programme guide for Home Assistant: an integration that collects TV listings
-from your own sources, plus three dashboard cards to browse them, mark
-favorites and plan recordings.
+from your own sources, plus dashboard cards to browse them, mark favorites,
+plan recordings and watch what was recorded.
 
 | On now | Up next | Programme guide |
 | --- | --- | --- |
@@ -15,6 +15,8 @@ favorites and plan recordings.
   times such as 20:15.
 - **Programme guide** is a scrollable grid with a live time line, a day
   picker, search and a preview of the selected programme.
+- **Recordings** lists your finished recordings in series folders and
+  movies, shows what is scheduled and plays a recording on a DLNA player.
 
 Tap any programme to see its details and to add a favorite, a series
 recording, a single recording or a reminder, or to switch your TV to that
@@ -92,6 +94,8 @@ Use **Configure** on the integration:
 - **Edit channel**: display name, other names (to merge the same channel from
   different sources), time offset in minutes, channel number on your TV and a
   logo address.
+- **Recordings**: the media server that holds your finished recordings (see
+  [Recordings](#recordings)).
 - **General**: how many days ahead to load, how many minutes before a
   programme the reminder fires, and whether only administrators may change favorites
   and recordings.
@@ -168,6 +172,56 @@ height: 600         # optional, scroll inside the card
 days: 7
 show_preview: true
 ```
+
+### Recordings
+
+| Overview | Series folder |
+| --- | --- |
+| ![Recordings](docs/images/recordings.png) | ![Series folder](docs/images/recordings-series.png) |
+
+```yaml
+type: custom:tv-planner-recordings-card
+title: Recordings
+group_by: rule          # rule or title
+show_scheduled: true
+show_failed: true
+players:                # optional, default: all DLNA players
+  - media_player.living_room_tv
+height: 700             # optional, scroll inside the card
+```
+
+The card shows the video files on a media server and describes them with the
+recording log of Tvheadend (episode, description, channel, series). Files
+that were moved or cut by a script are found by their name, as long as it
+still contains the title or the start time Tvheadend wrote into it.
+
+To use it:
+
+1. Share the recording folder with a DLNA media server (for example
+   ReadyMedia/MiniDLNA on the machine that stores the files).
+2. Add the server in Home Assistant: *Settings → Devices & services →
+   Add integration → DLNA Digital Media Server*.
+3. Choose it under *TV Planner → Configure → Recordings*. A local media folder
+   (`media-source://media_source/local/...`) works as well.
+
+What the card does:
+
+- **Folders**: recordings of the same series rule (or with the same title,
+  switchable in the card) are grouped, newest first. Sub-folders on the media
+  server, such as `Series/<title>`, count as series too.
+- **New**: recordings you have not marked as seen. Marks are stored in Home
+  Assistant and shared by all users.
+- **Scheduled**: upcoming recordings and the series rules of Tvheadend. Rules
+  created with TV Planner can be changed or removed there.
+- **Failed**: recordings of the last 14 days that Tvheadend could not record.
+- A running recording is shown at the top and can be stopped.
+- **Play** sends the file to a DLNA player (`media_player.play_media`).
+
+Deleting files is not possible from the card: a DLNA server only offers
+files for playback. Delete them on the server or with your own script.
+Thanks to the recording log (see [Repeats in series
+recordings](#repeats-in-series-recordings)) Tvheadend keeps knowing which
+episodes it has recorded.
 
 ## Favorites, recordings and reminders
 
@@ -258,8 +312,9 @@ The event carries `title`, `subtitle`, `channel`, `channel_key`,
 *Settings → Devices & services → TV Planner → ⋮ → Download diagnostics*
 contains the source states, rule counts and, for Tvheadend, the server
 version, the recording profile's log retention and how each series
-recording detects repeats. It contains no addresses, passwords, source or
-profile names, titles or channel lists.
+recording detects repeats, and for the recordings library how many files
+were found and how many the recording log describes. It contains no
+addresses, passwords, source or profile names, titles or channel lists.
 
 ## Development
 

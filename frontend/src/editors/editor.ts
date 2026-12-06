@@ -49,8 +49,9 @@ export class TvPlannerCardEditor extends LitElement {
     }
   }
 
-  private get kind(): "now" | "next" | "epg" {
+  private get kind(): "now" | "next" | "epg" | "recordings" {
     const type = String(this.config.type ?? "");
+    if (type.includes("recordings")) return "recordings";
     if (type.includes("next")) return "next";
     if (type.includes("epg")) return "epg";
     return "now";
@@ -115,6 +116,22 @@ export class TvPlannerCardEditor extends LitElement {
       }
       return items;
     }
+    if (this.kind === "recordings") {
+      return [
+        { name: "title", selector: { text: {} } },
+        { name: "players", selector: { entity: { multiple: true, filter: { domain: "media_player" } } } },
+        {
+          name: "group_by",
+          selector: select([
+            ["rule", t(hass, "e_group_rule")],
+            ["title", t(hass, "e_group_title")],
+          ]),
+        },
+        { name: "show_scheduled", selector: { boolean: {} } },
+        { name: "show_failed", selector: { boolean: {} } },
+        { name: "height", selector: { number: { min: 0, max: 2000, step: 10, mode: "box" } } },
+      ];
+    }
     if (this.kind === "next") {
       return [
         ...common,
@@ -141,6 +158,10 @@ export class TvPlannerCardEditor extends LitElement {
       show_progress: c.show_progress ?? true,
       show_next: c.show_next ?? true,
       show_preview: c.show_preview ?? true,
+      show_scheduled: c.show_scheduled ?? true,
+      show_failed: c.show_failed ?? true,
+      group_by: c.group_by ?? "rule",
+      players: c.players ?? [],
       times: (c.times ?? ["next", "20:15", "22:00"]).join(", "),
       twitch_show: c.twitch?.show ?? false,
       twitch_entities: c.twitch?.entities ?? [],
@@ -171,6 +192,10 @@ export class TvPlannerCardEditor extends LitElement {
       height: "e_height",
       show_preview: "e_show_preview",
       days: "e_days",
+      players: "e_players",
+      group_by: "e_group_by",
+      show_scheduled: "e_show_scheduled",
+      show_failed: "e_show_failed",
     };
     return t(this.hass, (keys[item.name] ?? item.name) as any);
   };
@@ -182,6 +207,7 @@ export class TvPlannerCardEditor extends LitElement {
     for (const [key, raw] of Object.entries(value)) {
       if (key.startsWith("twitch_") || key === "type" || key === "channels" || key === "twitch") continue;
       if (raw === "" || raw === undefined || raw === null) continue;
+      if (Array.isArray(raw) && !raw.length) continue;
       if (key === "times") {
         out.times = String(raw)
           .split(/[,\s]+/)
@@ -239,6 +265,13 @@ export class TvPlannerCardEditor extends LitElement {
             @value-changed=${this.changed}
           ></ha-form>`
         : nothing}
+      ${this.kind === "recordings" ? nothing : this.renderChannels(selected, byKey, others)}
+    `;
+  }
+
+  private renderChannels(selected: string[], byKey: Map<string, Channel>, others: Channel[]) {
+    if (!this.hass) return nothing;
+    return html`
       <div class="channels">
         <div class="label">${t(this.hass, "e_channels")}</div>
         ${selected.map(

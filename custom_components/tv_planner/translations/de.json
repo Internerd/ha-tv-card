@@ -180,6 +180,7 @@
         "menu_options": {
           "channels": "Sender auswählen und sortieren",
           "channel": "Einen Sender bearbeiten",
+          "recordings": "Aufnahmen",
           "general": "Allgemeine Einstellungen"
         }
       },
@@ -213,6 +214,16 @@
           "number": "Wird von 'Am TV einschalten' in den Karten verwendet."
         }
       },
+      "recordings": {
+        "title": "Aufnahmen",
+        "description": "Wähle den Medienserver (DLNA) oder Medienordner mit deinen fertigen Aufnahmen. Die Aufnahmen-Karte zeigt seine Videos, ergänzt sie um die Angaben aus dem Aufnahmeprotokoll von Tvheadend und spielt sie auf DLNA-Geräten ab. Einen DLNA-Server fügst du vorher unter Einstellungen → Geräte & Dienste → DLNA Digital Media Server hinzu. Leer lassen schaltet die Bibliothek ab.",
+        "data": {
+          "library": "Medienserver"
+        },
+        "data_description": {
+          "library": "Ein DLNA-Server oder eine Medienquelle wie media-source://media_source/local/Aufnahmen."
+        }
+      },
       "general": {
         "title": "Allgemeine Einstellungen",
         "data": {
@@ -225,6 +236,9 @@
     "abort": {
       "not_loaded": "Die Integration ist nicht geladen.",
       "no_channels": "Noch keine Sender. Eine Quelle hinzufügen und die erste Aktualisierung abwarten."
+    },
+    "error": {
+      "invalid_library": "Wähle einen Medienserver oder gib eine Adresse ein, die mit media-source:// beginnt."
     }
   },
   "entity": {

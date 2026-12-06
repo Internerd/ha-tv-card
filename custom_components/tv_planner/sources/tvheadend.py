@@ -392,6 +392,26 @@ class TvheadendSource(EpgSource):
             )
         return out
 
+    async def async_recorded(self) -> list[dict[str, Any]]:
+        """Return the log of finished recordings, also those whose file moved.
+
+        Files that a script moved elsewhere count as "removed" for Tvheadend,
+        but their entry still describes the programme.
+        """
+        out: list[dict[str, Any]] = []
+        for grid, failed in (
+            ("grid_finished", False),
+            ("grid_removed", False),
+            ("grid_failed", True),
+        ):
+            result = await self._request(
+                f"api/dvr/entry/{grid}", {"limit": 5000, "sort": "start", "dir": "DESC"}
+            )
+            for entry in result.get("entries", []):
+                if (item := _recorded(entry, failed)) is not None:
+                    out.append(item)
+        return out
+
     async def async_autorecs(self) -> list[dict[str, Any]]:
         """Return the series rules on the server."""
         result = await self._request("api/dvr/autorec/grid", {"limit": 2000})
@@ -406,6 +426,48 @@ class TvheadendSource(EpgSource):
             }
             for e in result.get("entries", [])
         ]
+
+
+def _recorded(entry: dict[str, Any], failed: bool) -> dict[str, Any] | None:
+    """One entry of the recording log, reduced to what the cards need."""
+    try:
+        start = int(entry.get("start_real") or entry["start"])
+        stop = int(entry.get("stop_real") or entry["stop"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    filename = str(entry.get("filename") or "")
+    # Only the file's own name is kept: the server's folders are not needed.
+    base = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    if "." in base:
+        base = base.rsplit(".", 1)[0]
+    image = entry.get("image") or entry.get("fanart_image") or ""
+    if not str(image).startswith(("http://", "https://")):
+        image = None
+    genre = [g for g in (entry.get("genre") or []) if isinstance(g, int)]
+    watched = _int_or_none(entry.get("watched")) or 0
+    return {
+        "uuid": entry.get("uuid"),
+        "basename": base,
+        "title": entry.get("disp_title") or "",
+        "subtitle": entry.get("disp_subtitle") or None,
+        "description": entry.get("disp_description")
+        or entry.get("disp_extratext")
+        or None,
+        "episode": entry.get("episode_disp") or None,
+        "channel": entry.get("channel") or None,
+        "channel_name": entry.get("channelname") or None,
+        "start": start,
+        "stop": stop,
+        "image": image,
+        "genre": genre,
+        "year": _int_or_none(entry.get("copyright_year")) or None,
+        "autorec": entry.get("autorec") or None,
+        "autorec_caption": entry.get("autorec_caption") or None,
+        "comment": entry.get("comment") or "",
+        "watched": watched > 0 or (_int_or_none(entry.get("playcount")) or 0) > 0,
+        "failed": failed,
+        "status": entry.get("status") or None,
+    }
 
 
 def _int_or_none(value: Any) -> int | None:

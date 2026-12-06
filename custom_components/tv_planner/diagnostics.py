@@ -9,7 +9,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import VERSION
-from .hub import TvPlannerConfigEntry
+from .hub import TvPlannerConfigEntry, TvPlannerHub
 from .sources import SourceError
 from .sources.tvheadend import TvheadendSource
 
@@ -51,7 +51,28 @@ async def async_get_config_entry_diagnostics(
     dvr = hub.dvr
     if dvr is not None:
         data["recorder"] = await _recorder(dvr)
+    if hub.library_uri:
+        data["library"] = await _library(hub)
     return data
+
+
+async def _library(hub: TvPlannerHub) -> dict[str, Any]:
+    """How many files the media server has and how many the log describes."""
+    uri = hub.library_uri or ""
+    # Only the kind of media source ("dlna_dms"), not the server's name.
+    kind = uri.removeprefix("media-source://").split("/", 1)[0]
+    library = await hub.async_library()
+    items = library["items"]
+    return {
+        "source": kind,
+        "error": _scrub(library.get("error")),
+        "log_error": _scrub(library.get("log_error")),
+        "files": len(items),
+        "described": sum(1 for item in items if "stop" in item),
+        "in_folders": sum(1 for item in items if item["folder"]),
+        "series": len(library["series"]),
+        "failed": len(library["failed"]),
+    }
 
 
 async def _recorder(dvr: TvheadendSource) -> dict[str, Any]:

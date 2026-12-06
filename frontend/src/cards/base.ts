@@ -47,12 +47,15 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
   private attach(): void {
     if (this.unlisten || !this.hass) return;
     const store = TvPlannerStore.get(this.hass);
-    this.unlisten = store.listen(() => {
-      // Keep showing the old data while loading, so the card keeps its
-      // layout and scroll position (e.g. after adding a recording).
-      this.loadedWindow = "";
-      this.maybeLoad();
-    });
+    this.unlisten = store.listen(() => this.dataChanged());
+  }
+
+  /** The integration reported a change. */
+  protected dataChanged(): void {
+    // Keep showing the old data while loading, so the card keeps its
+    // layout and scroll position (e.g. after adding a recording).
+    this.loadedWindow = "";
+    this.maybeLoad();
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -62,8 +65,8 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
     }
   }
 
-  /** Time range [start, end) the card needs. */
-  protected abstract window(): [number, number];
+  /** Time range [start, end) of programmes the card needs, or null for none. */
+  protected abstract window(): [number, number] | null;
 
   protected async maybeLoad(): Promise<void> {
     if (!this.hass || !this.config) return;
@@ -71,13 +74,16 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
       this.reloadPending = true;
       return;
     }
-    const [start, end] = this.window();
-    const key = `${start}-${end}`;
+    const range = this.window();
+    const key = range ? `${range[0]}-${range[1]}` : "none";
     if (key === this.loadedWindow && this.info) return;
     this.loading = true;
     const store = TvPlannerStore.get(this.hass);
     try {
-      const [info, data] = await Promise.all([store.info(), store.programmes(start, end)]);
+      const [info, data] = await Promise.all([
+        store.info(),
+        range ? store.programmes(range[0], range[1]) : Promise.resolve({}),
+      ]);
       this.info = info;
       this.data = data;
       this.error = undefined;

@@ -180,6 +180,7 @@
         "menu_options": {
           "channels": "Choose and order channels",
           "channel": "Edit one channel",
+          "recordings": "Recordings",
           "general": "General settings"
         }
       },
@@ -213,6 +214,16 @@
           "number": "Used by 'Switch on TV' in the cards."
         }
       },
+      "recordings": {
+        "title": "Recordings",
+        "description": "Choose the media server (DLNA) or media folder that holds your finished recordings. The recordings card lists its videos, describes them with the recording log of Tvheadend and plays them on DLNA players. Add a DLNA server under Settings → Devices & services → DLNA Digital Media Server first. Leave empty to turn the library off.",
+        "data": {
+          "library": "Media server"
+        },
+        "data_description": {
+          "library": "A DLNA server, or a media source address such as media-source://media_source/local/Recordings."
+        }
+      },
       "general": {
         "title": "General settings",
         "data": {
@@ -225,6 +236,9 @@
     "abort": {
       "not_loaded": "The integration is not loaded.",
       "no_channels": "No channels yet. Add a source and wait for its first update."
+    },
+    "error": {
+      "invalid_library": "Choose a media server or enter an address starting with media-source://."
     }
   },
   "entity": {
