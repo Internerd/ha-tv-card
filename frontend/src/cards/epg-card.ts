@@ -421,6 +421,9 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
       }
       .scroller {
         overflow: auto;
+        /* Fill a fixed-height grid cell and scroll inside it. */
+        flex: 1 1 auto;
+        min-height: 0;
         /* Keep the wide grid from stretching the dashboard column. */
         contain: inline-size;
         position: relative;

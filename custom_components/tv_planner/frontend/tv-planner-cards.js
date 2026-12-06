@@ -825,6 +825,9 @@ function t(t,e,i,s){var r,n=arguments.length,o=n<3?e:null===s?s=Object.getOwnPro
       }
       .scroller {
         overflow: auto;
+        /* Fill a fixed-height grid cell and scroll inside it. */
+        flex: 1 1 auto;
+        min-height: 0;
         /* Keep the wide grid from stretching the dashboard column. */
         contain: inline-size;
         position: relative;
