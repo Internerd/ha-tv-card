@@ -49,6 +49,7 @@ from .models import (
     Channel,
     Programme,
     SourceData,
+    display_name,
     normalize_name,
     programme_id,
 )
@@ -365,9 +366,11 @@ class TvPlannerHub:
                     target = next((k for k in keys if k in canon), keys[0])
                 channel = canon.get(target)
                 if channel is None:
-                    channel = canon[target] = Channel(key=target, name=item.name)
+                    channel = canon[target] = Channel(
+                        key=target, name=display_name(item.name)
+                    )
                 if target not in exact_name and keys[0] == target:
-                    channel.name = item.name
+                    channel.name = display_name(item.name)
                     exact_name.add(target)
                 channel.logo = channel.logo or item.logo
                 channel.number = channel.number or item.number

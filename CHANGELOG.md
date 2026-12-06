@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Channel names no longer show the country prefix some guides use
+  ("DE - Das Erste" becomes "Das Erste").
+
 ## 0.1.0
 
 First release.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import gzip
 import time
 
-from custom_components.tv_planner.models import normalize_name
+from custom_components.tv_planner.models import display_name, normalize_name
 from custom_components.tv_planner.rules import Rule, pattern_to_regex, tvheadend_regex
 from custom_components.tv_planner.sources.m3u import parse_m3u
 from custom_components.tv_planner.sources.xmltv import parse_xmltv, parse_xmltv_time
@@ -30,6 +30,14 @@ def test_normalize_name() -> None:
     assert normalize_name("SAT.1 HD") == normalize_name("Sat.1")
     assert normalize_name("ProSieben MAXX") == "prosiebenmaxx"
     assert normalize_name("Welt") == normalize_name("WELT HD")
+
+
+def test_display_name() -> None:
+    """Country prefixes of IPTV guides are not shown."""
+    assert display_name("DE - Das Erste") == "Das Erste"
+    assert display_name("AT: ORF 1") == "ORF 1"
+    assert display_name("n-tv") == "n-tv"
+    assert display_name("ZDF") == "ZDF"
 
 
 def test_parse_xmltv_filters() -> None:

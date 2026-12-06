@@ -12,6 +12,7 @@ _PREFIX_RE = re.compile(r"^[a-z]{2}\s*[-:|]\s+")
 _TLD_RE = re.compile(r"\.(de|at|ch|tv|com)\b")
 _QUALITY_RE = re.compile(r"\b(uhd|fhd|hd|sd|4k|hevc)\b")
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9+]")
+_DISPLAY_PREFIX_RE = re.compile(r"^[A-Z]{2}\s*[-:|]\s+")
 
 
 def normalize_name(name: str) -> str:
@@ -29,6 +30,11 @@ def normalize_name(name: str) -> str:
     text = "".join(c for c in text if not unicodedata.combining(c))
     key = _NON_ALNUM_RE.sub("", text)
     return key or _NON_ALNUM_RE.sub("", name.lower()) or name
+
+
+def display_name(name: str) -> str:
+    """Drop a country prefix such as "DE - " that IPTV guides put in front."""
+    return _DISPLAY_PREFIX_RE.sub("", name.strip()) or name
 
 
 @dataclass(slots=True)
