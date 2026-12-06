@@ -22,8 +22,14 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
   @state() private searching = false;
   @state() private results?: Programme[];
   @query(".scroller") private scroller?: HTMLDivElement;
+  @query(".search input") private searchInput?: HTMLInputElement;
 
-  private scrolledFor = "";
+  /** Scroller the position below belongs to; a new one gets it restored. */
+  private scrollEl?: HTMLDivElement;
+  private scrollDay = -1;
+  private gridLeft = 0;
+  /** Whether search was open when the button was pressed (before any blur). */
+  private searchOpenOnPress?: boolean;
   private previewTimer?: number;
   private details = new Map<string, ProgrammeDetail>();
 
@@ -63,9 +69,19 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
 
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
-    const key = `${this.day}|${this.data ? "data" : ""}`;
-    if (this.data && this.scroller && this.scrolledFor !== key) {
-      this.scrolledFor = key;
+    if (changed.has("searching") && this.searching) this.searchInput?.focus();
+    const el = this.scroller;
+    if (!this.data || !el) return;
+    if (el !== this.scrollEl) {
+      // The grid was rebuilt (search closed, card reloaded): stay where we were.
+      this.scrollEl = el;
+      if (this.scrollDay === this.day) {
+        el.scrollLeft = this.gridLeft;
+        return;
+      }
+    }
+    if (this.scrollDay !== this.day) {
+      this.scrollDay = this.day;
       this.scrollToNow(false);
     }
   }
@@ -77,6 +93,30 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
     const anchor = this.day === 0 ? this.now : start + 18 * 3600;
     const target = (anchor - start) * this.pxPerSecond - visible * 0.25;
     this.scroller.scrollTo({ left: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
+  }
+
+  private goNow(): void {
+    this.closeSearch();
+    if (this.day !== 0) {
+      this.setDay(0);
+      return;
+    }
+    this.updateComplete.then(() => this.scrollToNow());
+  }
+
+  private toggleSearch(): void {
+    // Pressing the button blurs an empty field, which closes search before
+    // the click arrives; decide by the state at the moment of the press.
+    const open = this.searchOpenOnPress ?? this.searching;
+    this.searchOpenOnPress = undefined;
+    if (open) this.closeSearch();
+    else this.searching = true;
+  }
+
+  private closeSearch(): void {
+    if (!this.searching) return;
+    this.searching = false;
+    this.results = undefined;
   }
 
   private setDay(day: number): void {
@@ -128,7 +168,7 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
         <div class="clock">${hass ? fmtTime(hass, this.now) : ""}</div>
       </div>
       <div class="toolbar">
-        <button class="chip now-btn" @click=${() => (this.day === 0 ? this.scrollToNow() : this.setDay(0))}>
+        <button class="chip now-btn" @click=${() => this.goNow()}>
           ${t(hass, "now")}
         </button>
         ${this.searching
@@ -136,8 +176,16 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
               <input
                 type="search"
                 placeholder=${t(hass, "search")}
-                autofocus
                 @input=${(ev: Event) => this.search((ev.target as HTMLInputElement).value)}
+                @keydown=${(ev: KeyboardEvent) => {
+                  if (ev.key === "Escape") {
+                    ev.stopPropagation();
+                    this.closeSearch();
+                  }
+                }}
+                @blur=${(ev: Event) => {
+                  if (!(ev.target as HTMLInputElement).value.trim()) this.closeSearch();
+                }}
               />
             </div>`
           : html`<div class="days">
@@ -155,14 +203,13 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
             </div>`}
         <button
           class="icon-btn"
-          aria-label=${t(hass, "search")}
+          aria-label=${this.searching ? t(hass, "close") : t(hass, "search")}
+          title=${this.searching ? t(hass, "close") : t(hass, "search")}
           aria-pressed=${this.searching ? "true" : "false"}
-          @click=${() => {
-            this.searching = !this.searching;
-            this.results = undefined;
-          }}
+          @pointerdown=${() => (this.searchOpenOnPress = this.searching)}
+          @click=${() => this.toggleSearch()}
         >
-          ${icon(ICONS.magnify, "icon")}
+          ${icon(this.searching ? ICONS.close : ICONS.magnify, "icon")}
         </button>
       </div>
       ${this.renderMessage() ??
@@ -237,7 +284,11 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
     const ticks: number[] = [];
     for (let s = ws; s <= we; s += 1800) ticks.push(s);
     const height = this.config.height ? `${this.config.height}px` : "auto";
-    return html`<div class="scroller" style="max-height:${height}">
+    return html`<div
+      class="scroller"
+      style="max-height:${height}"
+      @scroll=${(ev: Event) => (this.gridLeft = (ev.target as HTMLDivElement).scrollLeft)}
+    >
       <div class="canvas" style="width:${width + CHANNEL_COL}px">
         <div class="ruler" style="height:${RULER}px">
           <div class="corner" style="width:${CHANNEL_COL}px"></div>

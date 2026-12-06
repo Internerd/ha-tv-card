@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Programme guide: adding a recording or favorite no longer jumps the guide
+  back to midnight; cards keep showing their data while they reload.
+- Programme guide: search closes with the ✕ button, Escape, "Now", or by
+  leaving an empty search field. The guide returns to where it was.
+
 ## 0.1.4
 
 - Series recordings on Tvheadend skip episodes that were already recorded.

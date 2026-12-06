@@ -20,6 +20,7 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
   private unlisten?: () => void;
   private loadedWindow = "";
   private loading = false;
+  private reloadPending = false;
 
   setConfig(config: C): void {
     if (!config) throw new Error("Invalid configuration");
@@ -47,8 +48,9 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
     if (this.unlisten || !this.hass) return;
     const store = TvPlannerStore.get(this.hass);
     this.unlisten = store.listen(() => {
+      // Keep showing the old data while loading, so the card keeps its
+      // layout and scroll position (e.g. after adding a recording).
       this.loadedWindow = "";
-      this.info = undefined;
       this.maybeLoad();
     });
   }
@@ -64,7 +66,11 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
   protected abstract window(): [number, number];
 
   protected async maybeLoad(): Promise<void> {
-    if (!this.hass || !this.config || this.loading) return;
+    if (!this.hass || !this.config) return;
+    if (this.loading) {
+      this.reloadPending = true;
+      return;
+    }
     const [start, end] = this.window();
     const key = `${start}-${end}`;
     if (key === this.loadedWindow && this.info) return;
@@ -80,6 +86,10 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
       this.error = err?.code === "not_loaded" ? t(this.hass, "not_loaded") : err?.message || String(err);
     } finally {
       this.loading = false;
+      if (this.reloadPending) {
+        this.reloadPending = false;
+        this.maybeLoad();
+      }
     }
   }
 
