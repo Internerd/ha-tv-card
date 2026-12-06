@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
@@ -22,6 +23,7 @@ from .const import (
     CH_NAME,
     CH_NUMBER,
     CH_OFFSET,
+    DEDUP_MODES,
     DEFAULT_DAYS_AHEAD,
     DEFAULT_REMINDER_LEAD,
     DOMAIN,
@@ -44,6 +46,8 @@ from .const import (
     STORAGE_KEY_CACHE,
     STORAGE_KEY_RULES,
     STORAGE_VERSION,
+    TVH_RETENTION_FOREVER,
+    TVH_RETENTION_ON_REMOVE,
 )
 from .models import (
     Channel,
@@ -62,6 +66,7 @@ _LOGGER = logging.getLogger(__name__)
 
 TICK = timedelta(seconds=30)
 DVR_POLL_SECONDS = 60
+PROFILE_CHECK_SECONDS = 6 * 3600
 DEFAULT_CHANNEL_LIMIT = 40
 UNSELECTED_DAYS = 2
 OVERLAP_TOLERANCE = 120
@@ -87,6 +92,7 @@ class TvPlannerHub:
         self.dvr_error: str | None = None
         self._dvr_poll = 0.0
         self._dvr_signature: Any = None
+        self._profile_check = 0.0
         self._listeners: set[Listener] = set()
         self._fired: dict[str, float] = {}
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -178,6 +184,8 @@ class TvPlannerHub:
     async def async_shutdown(self) -> None:
         """Stop everything."""
         self._notify("reload")
+        for source in self.sources.values():
+            ir.async_delete_issue(self.hass, DOMAIN, _retention_issue_id(source.id))
         self._listeners.clear()
         for unsub in self._unsub:
             unsub()
@@ -576,10 +584,13 @@ class TvPlannerHub:
         title: str | None = None,
         channel: str | None = None,
         start: int | None = None,
+        dedup: str | None = None,
     ) -> Rule:
         """Add a rule; for recordings also create the timer on Tvheadend."""
         if rule_type not in RULE_TYPES:
             raise HomeAssistantError(f"Unknown rule type {rule_type}")
+        if dedup is not None and dedup not in DEDUP_MODES:
+            raise HomeAssistantError(f"Unknown duplicate handling {dedup}")
         item: Programme | None = None
         if channel and channel not in self.all_channels:
             found = self.find_channel(channel)
@@ -608,6 +619,8 @@ class TvPlannerHub:
             start=start,
             stop=item.stop if item else None,
         )
+        if rule_type == RULE_SERIES and self.dvr is not None:
+            rule.dedup = dedup or self.dvr.dedup
         if rule_type in (RULE_SERIES, RULE_ONCE):
             await self._async_create_timer(rule, item)
         self.rules[rule.id] = rule
@@ -627,7 +640,10 @@ class TvPlannerHub:
         try:
             if rule.type == RULE_SERIES:
                 rule.dvr_uuid = await dvr.async_create_autorec(
-                    tvheadend_regex(rule.title), self.tvh_uuid(rule.channel), rule.id
+                    tvheadend_regex(rule.title),
+                    self.tvh_uuid(rule.channel),
+                    rule.id,
+                    rule.dedup,
                 )
             else:
                 assert item is not None and rule.channel is not None
@@ -661,6 +677,24 @@ class TvPlannerHub:
             ):
                 return candidate.event_id
         return None
+
+    async def async_set_dedup(self, rule_id: str, dedup: str) -> Rule:
+        """Change how a series recording treats repeats."""
+        rule = self.rules.get(rule_id)
+        if rule is None or rule.type != RULE_SERIES:
+            raise HomeAssistantError("Unknown series recording")
+        if dedup not in DEDUP_MODES:
+            raise HomeAssistantError(f"Unknown duplicate handling {dedup}")
+        dvr = self.dvr
+        if rule.dvr_uuid and dvr is not None:
+            try:
+                await dvr.async_set_autorec_dedup(rule.dvr_uuid, dedup)
+            except SourceError as err:
+                raise HomeAssistantError(f"Tvheadend: {err}") from err
+        rule.dedup = dedup
+        self._save_rules()
+        self._notify("rules")
+        return rule
 
     async def async_remove_rule(self, rule_id: str) -> None:
         """Remove a rule and its timer on Tvheadend."""
@@ -725,6 +759,58 @@ class TvPlannerHub:
             self.dvr_entries = entries
             self._notify("dvr")
         await self._async_retry_rules(dvr)
+        await self._async_migrate_dedup(dvr)
+        if time.time() - self._profile_check >= PROFILE_CHECK_SECONDS:
+            self._profile_check = time.time()
+            await self._async_check_profile(dvr)
+
+    async def _async_migrate_dedup(self, dvr: TvheadendSource) -> None:
+        """Give series rules made before duplicate handling existed the default."""
+        changed = False
+        for rule in self.rules.values():
+            if rule.type != RULE_SERIES or rule.dedup or not rule.dvr_uuid:
+                continue
+            if rule.dvr_source not in (None, dvr.id):
+                continue
+            try:
+                await dvr.async_set_autorec_dedup(rule.dvr_uuid, dvr.dedup)
+            except SourceError as err:
+                _LOGGER.debug("Cannot update series rule %s: %s", rule.title, err)
+                return
+            rule.dedup = dvr.dedup
+            changed = True
+        if changed:
+            self._save_rules()
+            self._notify("rules")
+
+    async def _async_check_profile(self, dvr: TvheadendSource) -> None:
+        """Warn when Tvheadend forgets old recordings (breaks repeat detection)."""
+        try:
+            profile = await dvr.async_dvr_profile()
+        except SourceError as err:
+            _LOGGER.debug("Cannot read the recording profile: %s", err)
+            return
+        issue_id = _retention_issue_id(dvr.id)
+        retention = profile.get("retention") if profile else None
+        if retention is None or retention == TVH_RETENTION_FOREVER:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        name = (profile or {}).get("name") or "(Default profile)"
+        if retention == TVH_RETENTION_ON_REMOVE:
+            key, placeholders = "dvr_log_on_remove", {"profile": name}
+        else:
+            key = "dvr_log_retention"
+            placeholders = {"profile": name, "days": str(retention)}
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=key,
+            translation_placeholders={"server": dvr.title, **placeholders},
+        )
 
     async def _async_retry_rules(self, dvr: TvheadendSource) -> None:
         """Create timers that failed earlier (e.g. Tvheadend was offline)."""
@@ -863,3 +949,7 @@ def _fingerprint(data: Any) -> str:
 
 
 __all__ = ["DOMAIN", "TvPlannerConfigEntry", "TvPlannerHub"]
+
+
+def _retention_issue_id(source_id: str) -> str:
+    return f"dvr_log_retention_{source_id}"

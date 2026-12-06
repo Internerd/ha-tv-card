@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "tv_planner"
 NAME: Final = "TV Planner"
-VERSION: Final = "0.1.3"
+VERSION: Final = "0.1.4"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/tv_planner_static"
@@ -39,6 +39,7 @@ CONF_USE_EPG: Final = "use_epg"
 CONF_USE_DVR: Final = "use_dvr"
 CONF_DVR_PROFILE: Final = "dvr_profile"
 CONF_TAG: Final = "comment_tag"
+CONF_DEDUP: Final = "dedup"
 
 # SAT>IP
 CONF_PORT: Final = "port"
@@ -75,6 +76,20 @@ DEFAULT_REFRESH_HOURS_XMLTV: Final = 6
 DEFAULT_REFRESH_HOURS_TVH: Final = 1
 DEFAULT_REFRESH_HOURS_SATIP: Final = 24
 DEFAULT_TAG: Final = "tv_planner"
+
+# Duplicate handling of series rules: Tvheadend autorec "record" values that
+# compare with the recordings of the same rule ("Local: ..." in Tvheadend).
+DEDUP_MODES: Final = {
+    "subtitle": 8,
+    "description": 9,
+    "episode": 6,
+    "off": 0,
+}
+DEFAULT_DEDUP: Final = "subtitle"
+# Tvheadend "Recording info retention period": only "forever" keeps the
+# history that duplicate detection needs.
+TVH_RETENTION_FOREVER: Final = 2147483647
+TVH_RETENTION_ON_REMOVE: Final = 2147483646
 DEFAULT_PLACEHOLDERS: Final = (
     "No Data",
     "Keine Daten",

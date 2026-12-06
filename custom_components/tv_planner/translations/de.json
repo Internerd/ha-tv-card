@@ -111,7 +111,11 @@
           "description": "Aufnahmen, die über die Karten angelegt werden, bekommen diese Kennung im Kommentar, damit sie wiedergefunden werden.",
           "data": {
             "dvr_profile": "Aufnahmeprofil",
+            "dedup": "Wiederholungen bei Serienaufnahmen",
             "comment_tag": "Kennung"
+          },
+          "data_description": {
+            "dedup": "Woran Serienaufnahmen eine Wiederholung erkennen, die schon aufgenommen ist. Gilt für neue Serien; jede Serie lässt sich in den Sendungsdetails umstellen."
           }
         }
       },
@@ -308,6 +312,14 @@
         "once": "Einzelaufnahme",
         "reminder": "Erinnerung"
       }
+    },
+    "dedup": {
+      "options": {
+        "subtitle": "Gleicher Episodentitel (empfohlen)",
+        "description": "Gleiche Beschreibung (Shows, Dokus)",
+        "episode": "Gleiche Staffel und Folge",
+        "off": "Jede Ausstrahlung aufnehmen"
+      }
     }
   },
   "services": {
@@ -334,6 +346,10 @@
         "start": {
           "name": "Beginn",
           "description": "Beginn der Sendung (Einzelaufnahmen und Erinnerungen)."
+        },
+        "dedup": {
+          "name": "Wiederholungen",
+          "description": "Nur für Serienaufnahmen: woran eine Wiederholung erkannt wird. Standard: Einstellung der Tvheadend-Quelle."
         }
       }
     },
@@ -388,6 +404,16 @@
     },
     "rule_not_found": {
       "message": "Keine passende Regel gefunden."
+    }
+  },
+  "issues": {
+    "dvr_log_retention": {
+      "title": "Tvheadend vergisst Aufnahmen nach {days} Tagen",
+      "description": "Das Aufnahmeprofil „{profile}“ auf {server} hebt die Angaben zu früheren Aufnahmen nur {days} Tage auf. Danach erkennen Serienaufnahmen schon vorhandene Folgen nicht mehr und nehmen ihre Wiederholungen erneut auf.\n\nIn Tvheadend unter „Configuration → Recording → Digital Video Recorder Profiles“ (deutsche Oberfläche entsprechend) das Profil „{profile}“ wählen und die Aufbewahrung der Aufnahme-Informationen (englisch „Recording info retention period“) auf „Für immer“ stellen. Das Feld erscheint erst in der Ansichtsstufe „Experte“. Wie lange die Dateien selbst bleiben, ist eine eigene Einstellung."
+    },
+    "dvr_log_on_remove": {
+      "title": "Tvheadend vergisst Aufnahmen, wenn ihre Datei gelöscht wird",
+      "description": "Das Aufnahmeprofil „{profile}“ auf {server} löscht die Angaben zu einer Aufnahme zusammen mit ihrer Datei. Serienaufnahmen erkennen diese Folge danach nicht mehr und nehmen ihre Wiederholungen erneut auf.\n\nIn Tvheadend unter „Configuration → Recording → Digital Video Recorder Profiles“ (deutsche Oberfläche entsprechend) das Profil „{profile}“ wählen und die Aufbewahrung der Aufnahme-Informationen (englisch „Recording info retention period“) auf „Für immer“ stellen. Das Feld erscheint erst in der Ansichtsstufe „Experte“. Wie lange die Dateien selbst bleiben, ist eine eigene Einstellung."
     }
   }
 }

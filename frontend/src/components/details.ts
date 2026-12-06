@@ -5,9 +5,11 @@ import { TvPlannerStore } from "../data";
 import { t } from "../i18n";
 import { cardStyles } from "../styles";
 import { dayLabel, fmtDuration, fmtTime, nowEpoch } from "../time";
-import type { Channel, HomeAssistant, Info, Programme, ProgrammeDetail } from "../types";
+import type { Channel, Dedup, HomeAssistant, Info, Programme, ProgrammeDetail } from "../types";
 import { channelBadge } from "./common";
 import { ICONS, icon } from "./icons";
+
+const DEDUP_MODES: Dedup[] = ["subtitle", "description", "episode", "off"];
 
 export function switchChannel(hass: HomeAssistant, mediaPlayer: string, channel: Channel): void {
   if (!channel.number) return;
@@ -100,6 +102,43 @@ export class TvPlannerDetails extends LitElement {
     } finally {
       this.busy = "";
     }
+  }
+
+  private async setDedup(dedup: string): Promise<void> {
+    const ruleId = this.detail?.f?.series;
+    if (!ruleId) return;
+    const store = TvPlannerStore.get(this.hass);
+    this.busy = "dedup";
+    this.error = "";
+    try {
+      await store.setDedup(ruleId, dedup);
+      this.detail = await store.detail(this.programme.id);
+    } catch (err: any) {
+      this.error = err?.message || t(this.hass, "error");
+    } finally {
+      this.busy = "";
+    }
+  }
+
+  private renderDedup(canEdit: boolean) {
+    const current = this.detail?.dedup;
+    if (!this.detail?.f?.series || !current) return nothing;
+    const label = (mode: Dedup) => t(this.hass, `dedup_${mode}`);
+    return html`<div class="dedup">
+      <span class="muted">${t(this.hass, "dedup")}</span>
+      ${canEdit
+        ? html`<select
+            .value=${current}
+            ?disabled=${!!this.busy}
+            @change=${(ev: Event) => this.setDedup((ev.target as HTMLSelectElement).value)}
+          >
+            ${DEDUP_MODES.map(
+              (mode) =>
+                html`<option value=${mode} ?selected=${mode === current}>${label(mode)}</option>`,
+            )}
+          </select>`
+        : html`<span>${label(current)}</span>`}
+    </div>`;
   }
 
   private async cancelTimer(): Promise<void> {
@@ -199,6 +238,7 @@ export class TvPlannerDetails extends LitElement {
                 </button>`
               : nothing}
           </div>
+          ${this.renderDedup(canEdit)}
           ${!canEdit && this.info
             ? html`<div class="muted small">${t(this.hass, "read_only")}</div>`
             : nothing}
@@ -381,6 +421,22 @@ export class TvPlannerDetails extends LitElement {
       .small {
         font-size: 0.8rem;
         margin-top: 10px;
+      }
+      .dedup {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        margin-top: 12px;
+        font-size: 0.85rem;
+      }
+      .dedup select {
+        font: inherit;
+        color: var(--primary-text-color, #e1e1e1);
+        background: var(--tvp-surface);
+        border: 1px solid var(--tvp-line);
+        border-radius: 8px;
+        padding: 4px 8px;
       }
       .error {
         color: var(--error-color, #f44336);

@@ -111,7 +111,11 @@
           "description": "Recordings created from the cards are marked with this tag in their comment, so they can be found again.",
           "data": {
             "dvr_profile": "Recording profile",
+            "dedup": "Repeats in series recordings",
             "comment_tag": "Tag"
+          },
+          "data_description": {
+            "dedup": "How series recordings recognise a repeat they already have. Applies to new series; each series can be changed in the programme details."
           }
         }
       },
@@ -308,6 +312,14 @@
         "once": "Single recording",
         "reminder": "Reminder"
       }
+    },
+    "dedup": {
+      "options": {
+        "subtitle": "Same episode title (recommended)",
+        "description": "Same description (shows, documentaries)",
+        "episode": "Same season and episode number",
+        "off": "Record every airing"
+      }
     }
   },
   "services": {
@@ -334,6 +346,10 @@
         "start": {
           "name": "Start",
           "description": "Start of the programme (single recordings and reminders)."
+        },
+        "dedup": {
+          "name": "Repeats",
+          "description": "Series recordings only: how a repeat is recognised. Default: the setting of the Tvheadend source."
         }
       }
     },
@@ -388,6 +404,16 @@
     },
     "rule_not_found": {
       "message": "No matching rule found."
+    }
+  },
+  "issues": {
+    "dvr_log_retention": {
+      "title": "Tvheadend forgets recordings after {days} days",
+      "description": "The recording profile \"{profile}\" on {server} keeps the information about past recordings for {days} days only. After that, series recordings no longer recognise episodes you already have and record their repeats again.\n\nIn Tvheadend, open Configuration → Recording → Digital Video Recorder Profiles, choose \"{profile}\" and set \"Recording info retention period\" to \"Forever\" (switch the view level to Expert to see it). How long the files themselves are kept is a separate setting."
+    },
+    "dvr_log_on_remove": {
+      "title": "Tvheadend forgets recordings when their file is deleted",
+      "description": "The recording profile \"{profile}\" on {server} deletes the information about a recording together with its file. Series recordings then no longer recognise that episode and record its repeats again.\n\nIn Tvheadend, open Configuration → Recording → Digital Video Recorder Profiles, choose \"{profile}\" and set \"Recording info retention period\" to \"Forever\" (switch the view level to Expert to see it). How long the files themselves are kept is a separate setting."
     }
   }
 }

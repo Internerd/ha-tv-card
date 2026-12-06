@@ -9,7 +9,7 @@ from urllib.parse import parse_qs
 
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -17,7 +17,15 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.tv_planner.const import DOMAIN, OPT_RULES_ADMIN_ONLY
+from custom_components.tv_planner.const import (
+    DOMAIN,
+    OPT_RULES_ADMIN_ONLY,
+    TVH_RETENTION_FOREVER,
+    TVH_RETENTION_ON_REMOVE,
+)
+from custom_components.tv_planner.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
 from .conftest import make_xmltv
 
@@ -90,6 +98,8 @@ class FakeTvheadend:
         self.hour = now - now % 3600
         self.upcoming: list[dict[str, Any]] = []
         self.posts: list[tuple[str, dict[str, Any]]] = []
+        self.retention = TVH_RETENTION_ON_REMOVE
+        self.autorecs: list[dict[str, Any]] = []
 
     def register(self, mock: AiohttpClientMocker) -> None:
         mock.get(f"{TVH}/api/serverinfo", json={"sw_version": "4.3"})
@@ -113,12 +123,15 @@ class FakeTvheadend:
             },
         )
         mock.get(f"{TVH}/api/epg/events/grid", side_effect=self._events)
+        mock.get(f"{TVH}/api/dvr/config/grid", side_effect=self._profiles)
+        mock.get(f"{TVH}/api/dvr/autorec/grid", side_effect=self._autorecs)
         mock.get(f"{TVH}/api/dvr/entry/grid_upcoming", side_effect=self._upcoming)
         for path in (
             "api/dvr/autorec/create",
             "api/dvr/entry/create_by_event",
             "api/dvr/entry/create",
             "api/idnode/delete",
+            "api/idnode/save",
             "api/dvr/entry/stop",
         ):
             mock.post(f"{TVH}/{path}", side_effect=self._post)
@@ -144,6 +157,16 @@ class FakeTvheadend:
         return AiohttpClientMockResponse(
             method, url, json={"entries": entries, "totalCount": len(entries)}
         )
+
+    async def _profiles(self, method, url, data):
+        entries = [
+            {"uuid": "profile-default", "name": "", "retention-days": self.retention},
+            {"uuid": "profile-other", "name": "Other", "retention-days": 31},
+        ]
+        return AiohttpClientMockResponse(method, url, json={"entries": entries})
+
+    async def _autorecs(self, method, url, data):
+        return AiohttpClientMockResponse(method, url, json={"entries": self.autorecs})
 
     async def _upcoming(self, method, url, data):
         return AiohttpClientMockResponse(method, url, json={"entries": self.upcoming})
@@ -358,6 +381,123 @@ async def test_tvheadend_recorder(
     assert path == "/api/idnode/delete"
     assert json.loads(data["uuid"]) == ["auto-1"]
     assert rule_id not in hub.rules
+
+
+async def test_series_dedup(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    """Series rules carry the duplicate handling and can change it later."""
+    now = int(time.time())
+    tvh = FakeTvheadend(now)
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    dvr = hub.dvr
+    assert dvr is not None and dvr.dedup == "subtitle"
+
+    # Default of the source: same episode title, compared within the rule.
+    result = await hass.services.async_call(
+        DOMAIN,
+        "add_rule",
+        {"type": "series", "title": "Tatort"},
+        blocking=True,
+        return_response=True,
+    )
+    first = hub.rules[result["rule_id"]]
+    path, data = tvh.posts[-1]
+    assert path == "/api/dvr/autorec/create"
+    assert json.loads(data["conf"])["record"] == 8
+    assert first.dedup == "subtitle"
+
+    # Another mode for one series.
+    client = await hass_ws_client(hass)
+    hour = now - now % 3600
+    await client.send_json_auto_id(
+        {
+            "type": "tv_planner/rule/add",
+            "rule_type": "series",
+            "programme_id": f"daserste:{hour}",
+            "dedup": "description",
+        }
+    )
+    response = await client.receive_json()
+    assert response["success"]
+    second = hub.rules[response["result"]["id"]]
+    assert json.loads(tvh.posts[-1][1]["conf"])["record"] == 9
+    assert second.dedup == "description"
+
+    # The programme details show the mode of the series.
+    await client.send_json_auto_id(
+        {"type": "tv_planner/programme", "programme_id": f"daserste:{hour}"}
+    )
+    detail = (await client.receive_json())["result"]
+    assert detail["f"]["series"] == second.id
+    assert detail["dedup"] == "description"
+
+    # Changing it updates the autorec on Tvheadend.
+    await client.send_json_auto_id(
+        {"type": "tv_planner/rule/update", "rule_id": second.id, "dedup": "off"}
+    )
+    assert (await client.receive_json())["success"]
+    path, data = tvh.posts[-1]
+    assert path == "/api/idnode/save"
+    assert json.loads(data["node"]) == {"uuid": "auto-1", "record": 0}
+    assert second.dedup == "off"
+
+    # Series rules from before 0.1.4 get the default once.
+    first.dedup = None
+    tvh.posts.clear()
+    await hub._async_poll_dvr(dvr)
+    assert (
+        "/api/idnode/save",
+        {"node": json.dumps({"uuid": "auto-1", "record": 8})},
+    ) in [(path, dict(data)) for path, data in tvh.posts]
+    assert first.dedup == "subtitle"
+    tvh.posts.clear()
+    await hub._async_poll_dvr(dvr)
+    assert not [p for p, _ in tvh.posts if p == "/api/idnode/save"]
+
+
+async def test_retention_issue_and_diagnostics(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A recording profile that forgets old recordings raises a repair issue."""
+    tvh = FakeTvheadend(int(time.time()))
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    dvr = hub.dvr
+    issues = ir.async_get(hass)
+    issue_id = f"dvr_log_retention_{dvr.id}"
+
+    async def check() -> ir.IssueEntry | None:
+        hub._profile_check = 0
+        await hub._async_poll_dvr(dvr)
+        return issues.async_get_issue(DOMAIN, issue_id)
+
+    issue = await check()
+    assert issue is not None
+    assert issue.translation_key == "dvr_log_on_remove"
+
+    tvh.retention = 31
+    issue = await check()
+    assert issue.translation_key == "dvr_log_retention"
+    assert issue.translation_placeholders["days"] == "31"
+
+    tvh.retention = TVH_RETENTION_FOREVER
+    assert await check() is None
+
+    tvh.autorecs = [
+        {"uuid": "a", "title": "^X$", "comment": "ha:123", "record": 8},
+        {"uuid": "b", "title": "^Y$", "comment": "tv_planner:abc", "record": "8"},
+    ]
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    recorder = diag["recorder"]
+    assert recorder["dedup_default"] == "subtitle"
+    assert recorder["profile"]["retention"] == TVH_RETENTION_FOREVER
+    assert [r["tag"] for r in recorder["series_rules"]] == ["ha:", "tv_planner:"]
+    assert [r["record"] for r in recorder["series_rules"]] == [8, 8]
+    assert "tvh.local" not in json.dumps(diag)
 
 
 async def test_options_channels(

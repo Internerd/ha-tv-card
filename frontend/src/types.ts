@@ -74,10 +74,14 @@ export interface Programme {
   ch?: string;
 }
 
+export type Dedup = "subtitle" | "description" | "episode" | "off";
+
 export interface ProgrammeDetail extends Programme {
   d: string | null;
   channel: Channel;
   can_record: boolean;
+  /** Duplicate handling of the series recording that covers this programme. */
+  dedup?: Dedup | null;
 }
 
 export type ProgrammeMap = Record<string, Programme[]>;

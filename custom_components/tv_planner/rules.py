@@ -60,6 +60,8 @@ class Rule:
     dvr_source: str | None = None
     dvr_uuid: str | None = None
     error: str | None = None
+    # Duplicate handling of a series rule (key of DEDUP_MODES).
+    dedup: str | None = None
     _regex: re.Pattern[str] | None = field(
         default=None, init=False, repr=False, compare=False
     )

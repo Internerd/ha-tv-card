@@ -1,0 +1,79 @@
+"""Diagnostics: state of the sources and of the Tvheadend recorder, without secrets."""
+
+from __future__ import annotations
+
+from collections import Counter
+import re
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+
+from .const import VERSION
+from .hub import TvPlannerConfigEntry
+from .sources import SourceError
+from .sources.tvheadend import TvheadendSource
+
+_ADDRESS = re.compile(r"(?:[a-z]+://)?[\w.-]+:\d+(?:/\S*)?|\b\d{1,3}(?:\.\d{1,3}){3}\b")
+
+
+def _scrub(text: str | None) -> str | None:
+    """Remove addresses from error messages."""
+    return _ADDRESS.sub("**REDACTED**", text) if text else text
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: TvPlannerConfigEntry
+) -> dict[str, Any]:
+    """Return diagnostics for the config entry."""
+    hub = entry.runtime_data
+    sources = []
+    for source in hub.sources.values():
+        status = source.status()
+        status["last_error"] = _scrub(status.get("last_error"))
+        sources.append(status)
+    rules = Counter(rule.type for rule in hub.rules.values())
+    data: dict[str, Any] = {
+        "version": VERSION,
+        "channels": len(hub.channels),
+        "sources": sources,
+        "rules": dict(rules),
+        "series_dedup": dict(
+            Counter(
+                rule.dedup or "unset"
+                for rule in hub.rules.values()
+                if rule.type == "series"
+            )
+        ),
+        "dvr_entries": len(hub.dvr_entries),
+        "dvr_error": _scrub(hub.dvr_error),
+    }
+    dvr = hub.dvr
+    if dvr is not None:
+        data["recorder"] = await _recorder(dvr)
+    return data
+
+
+async def _recorder(dvr: TvheadendSource) -> dict[str, Any]:
+    """Settings of the Tvheadend recorder that matter for series recordings."""
+    out: dict[str, Any] = {"dedup_default": dvr.dedup}
+    try:
+        info = await dvr.async_server_info()
+        out["server_version"] = info.get("sw_version")
+        out["api_version"] = info.get("api_version")
+        out["profile"] = await dvr.async_dvr_profile()
+        tag = f"{dvr.tag}:"
+        autorecs = await dvr.async_autorecs()
+        out["series_rules"] = [
+            {
+                "record": a["record"],
+                "enabled": a["enabled"],
+                "tag": a["comment"].split(":", 1)[0] + ":"
+                if ":" in a["comment"]
+                else None,
+                "tv_planner": a["comment"].startswith(tag),
+            }
+            for a in autorecs
+        ]
+    except SourceError as err:
+        out["error"] = _scrub(str(err))
+    return out

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.4
+
+- Series recordings on Tvheadend skip episodes that were already recorded.
+  The Tvheadend source has a new setting **Repeats in series recordings**
+  (same episode title, same description, same season and episode, or record
+  every airing; default: same episode title). It can be changed per series in the programme details.
+- Series recordings created by earlier versions get the source setting once.
+- Repair notice when the Tvheadend recording profile does not keep its
+  recording log forever, because Tvheadend then records episodes again
+  after their files were deleted.
+- Diagnostics download for the integration (no addresses, passwords or
+  titles).
+- `tv_planner.add_rule` accepts `dedup` for series recordings.
+
 ## 0.1.3
 
 - Single recordings on Tvheadend failed with HTTP 400 when the default

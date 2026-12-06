@@ -121,6 +121,7 @@ async def test_tvheadend_subentry(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     data = next(iter(entry.subentries.values())).data
     assert data["dvr_profile"] == "profile-1"
+    assert data["dedup"] == "subtitle"
     assert data["password"] == "secret"
 
 

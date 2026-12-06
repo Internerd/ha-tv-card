@@ -40,6 +40,7 @@ from .const import (
     CH_NAME,
     CH_NUMBER,
     CH_OFFSET,
+    CONF_DEDUP,
     CONF_DVR_PROFILE,
     CONF_DWELL,
     CONF_EXTRA_EPG_URLS,
@@ -62,7 +63,9 @@ from .const import (
     CONF_USE_PLAYLIST_EPG,
     CONF_USERNAME,
     CONF_VERIFY_SSL,
+    DEDUP_MODES,
     DEFAULT_DAYS_AHEAD,
+    DEFAULT_DEDUP,
     DEFAULT_DWELL,
     DEFAULT_PLACEHOLDERS,
     DEFAULT_REFRESH_HOURS_SATIP,
@@ -395,6 +398,15 @@ class TvheadendSubentryFlow(_SourceFlow):
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=profiles, mode=SelectSelectorMode.DROPDOWN
+                    )
+                ),
+                vol.Required(
+                    CONF_DEDUP, default=self._data.get(CONF_DEDUP, DEFAULT_DEDUP)
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(DEDUP_MODES),
+                        translation_key="dedup",
+                        mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
                 vol.Required(

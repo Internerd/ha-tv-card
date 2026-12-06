@@ -18,7 +18,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN, RULE_TYPES
+from .const import DEDUP_MODES, DOMAIN, RULE_TYPES
 from .hub import TvPlannerHub
 from .models import programme_id
 from .websocket import get_hub
@@ -34,6 +34,7 @@ ADD_SCHEMA = vol.Schema(
         vol.Optional("title"): cv.string,
         vol.Optional("channel"): cv.string,
         vol.Optional("start"): cv.datetime,
+        vol.Optional("dedup"): vol.In(DEDUP_MODES),
     }
 )
 REMOVE_SCHEMA = vol.Schema(
@@ -87,6 +88,7 @@ def async_register(hass: HomeAssistant) -> None:
             call.data.get("title"),
             call.data.get("channel"),
             _ts(start) if start else None,
+            call.data.get("dedup"),
         )
         return {"rule_id": rule.id}
 

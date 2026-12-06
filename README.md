@@ -181,6 +181,30 @@ show_preview: true
 Titles may use `*` as a wildcard. Recordings that already exist in Tvheadend
 are shown in the cards too, also those not created through Home Assistant.
 
+### Repeats in series recordings
+
+Tvheadend can skip episodes it has already recorded. The Tvheadend source sets
+how it recognizes a repeat (**Repeats in series recordings** in the recording step):
+
+| Setting | A broadcast is recorded when |
+| --- | --- |
+| Same episode title (default) | its episode title is new. Works with most guides. |
+| Same description | its description is new. For shows and documentaries without episode titles. |
+| Same season and episode number | its season/episode number is new. Only if your guide sends them. |
+| Record every airing | always. |
+
+The setting applies to new series recordings. Each series can be changed in
+the programme details ("Detect repeats"); series created by an earlier
+version get the source setting once.
+
+Tvheadend only knows what it recorded while it keeps the entries in its
+recording log. With the default profile setting the log entry disappears as
+soon as a file is deleted, and the next broadcast is recorded again. TV
+Planner shows a repair notice in that case. To fix it, open Tvheadend,
+*Configuration → Recording → Digital Video Recorder Profiles* (view level
+*Expert*) and set **Recording info retention period** to *Forever*. Moving or
+renaming files outside Tvheadend does not affect the log.
+
 ## Entities
 
 | Entity | Description |
@@ -225,9 +249,17 @@ The event carries `title`, `subtitle`, `channel`, `channel_key`,
 | Action | Description |
 | --- | --- |
 | `tv_planner.refresh` | Load all sources again. |
-| `tv_planner.add_rule` | Add a favorite, series recording, recording or reminder (`type`, `title`, `channel`, `start`). Returns the `rule_id`. |
+| `tv_planner.add_rule` | Add a favorite, series recording, recording or reminder (`type`, `title`, `channel`, `start`; for series also `dedup`: `subtitle`, `description`, `episode` or `off`). Returns the `rule_id`. |
 | `tv_planner.remove_rule` | Remove a rule by `rule_id`, or by `type` and `title`. |
 | `tv_planner.get_programmes` | Returns programmes, filtered by `channels`, `start`, `end` and `query`. |
+
+## Diagnostics
+
+*Settings → Devices & services → TV Planner → ⋮ → Download diagnostics*
+contains the source states, rule counts and, for Tvheadend, the server
+version, the recording profile's log retention and how each series
+recording detects repeats. It contains no addresses, passwords, titles or
+channel lists.
 
 ## Development
 

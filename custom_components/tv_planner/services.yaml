@@ -23,6 +23,15 @@ add_rule:
     start:
       selector:
         datetime:
+    dedup:
+      selector:
+        select:
+          translation_key: dedup
+          options:
+            - subtitle
+            - description
+            - episode
+            - "off"
 
 remove_rule:
   fields:

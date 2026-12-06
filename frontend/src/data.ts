@@ -132,6 +132,10 @@ export class TvPlannerStore {
     await this.hass.callWS(msg);
   }
 
+  async setDedup(ruleId: string, dedup: string): Promise<void> {
+    await this.hass.callWS({ type: "tv_planner/rule/update", rule_id: ruleId, dedup });
+  }
+
   async removeRule(ruleId: string): Promise<void> {
     await this.hass.callWS({ type: "tv_planner/rule/remove", rule_id: ruleId });
   }

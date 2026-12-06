@@ -12,6 +12,7 @@ import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ..const import (
+    CONF_DEDUP,
     CONF_DVR_PROFILE,
     CONF_HOST,
     CONF_PASSWORD,
@@ -20,6 +21,8 @@ from ..const import (
     CONF_USE_EPG,
     CONF_USERNAME,
     CONF_VERIFY_SSL,
+    DEDUP_MODES,
+    DEFAULT_DEDUP,
     DEFAULT_REFRESH_HOURS_TVH,
     DEFAULT_TAG,
     MAX_DESCRIPTION,
@@ -258,8 +261,18 @@ class TvheadendSource(EpgSource):
             if e.get("uuid")
         ]
 
+    @property
+    def dedup(self) -> str:
+        """Default duplicate handling for new series rules."""
+        value = self.config.get(CONF_DEDUP, DEFAULT_DEDUP)
+        return value if value in DEDUP_MODES else DEFAULT_DEDUP
+
     async def async_create_autorec(
-        self, title_regex: str, channel_uuid: str | None, rule_id: str
+        self,
+        title_regex: str,
+        channel_uuid: str | None,
+        rule_id: str,
+        dedup: str | None = None,
     ) -> str:
         """Create a series (autorec) rule, return its uuid."""
         conf: dict[str, Any] = {
@@ -268,6 +281,7 @@ class TvheadendSource(EpgSource):
             "fulltext": False,
             "comment": self.comment(rule_id),
             "name": title_regex.strip("^$").replace("\\", "")[:60],
+            "record": DEDUP_MODES[dedup or self.dedup],
         }
         if channel_uuid:
             conf["channel"] = channel_uuid
@@ -313,6 +327,30 @@ class TvheadendSource(EpgSource):
             "api/dvr/entry/create", data={"conf": json.dumps(conf)}
         )
         return _first_uuid(result)
+
+    async def async_set_autorec_dedup(self, uuid: str, dedup: str) -> None:
+        """Change the duplicate handling of a series rule."""
+        await self._request(
+            "api/idnode/save",
+            data={"node": json.dumps({"uuid": uuid, "record": DEDUP_MODES[dedup]})},
+        )
+
+    async def async_dvr_profile(self) -> dict[str, Any] | None:
+        """The recording profile in use, with its retention settings."""
+        result = await self._request("api/dvr/config/grid", {"limit": 100})
+        entries = [e for e in result.get("entries", []) if e.get("uuid")]
+        wanted = self.config.get(CONF_DVR_PROFILE)
+        profile = next((e for e in entries if e["uuid"] == wanted), None) or next(
+            (e for e in entries if not e.get("name")), None
+        )
+        if profile is None:
+            return None
+        return {
+            "uuid": profile["uuid"],
+            "name": profile.get("name") or "",
+            "retention": _int_or_none(profile.get("retention-days")),
+            "removal": _int_or_none(profile.get("removal-days")),
+        }
 
     async def async_delete(self, uuid: str) -> None:
         """Delete a timer or a series rule."""
@@ -364,9 +402,17 @@ class TvheadendSource(EpgSource):
                 "channel": e.get("channel") or None,
                 "comment": e.get("comment") or "",
                 "enabled": bool(e.get("enabled", True)),
+                "record": _int_or_none(e.get("record")),
             }
             for e in result.get("entries", [])
         ]
+
+
+def _int_or_none(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _first_uuid(result: Any) -> str:

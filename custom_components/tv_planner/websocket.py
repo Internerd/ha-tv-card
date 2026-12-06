@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 import voluptuous as vol
 
-from .const import DOMAIN, RULE_TYPES, VERSION
+from .const import DEDUP_MODES, DOMAIN, RULE_TYPES, VERSION
 from .hub import TvPlannerHub
 from .models import Programme, programme_id, split_programme_id
 
@@ -34,6 +34,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_search,
         ws_rules,
         ws_add_rule,
+        ws_update_rule,
         ws_remove_rule,
         ws_remove_timer,
         ws_subscribe,
@@ -147,6 +148,8 @@ def ws_programme(
     data["can_record"] = hub.dvr is not None and (
         hub.tvh_uuid(key) is not None or item.event_id is not None
     )
+    if (series := data.get("f", {}).get("series")) and (rule := hub.rules.get(series)):
+        data["dedup"] = rule.dedup
     connection.send_result(msg["id"], data)
 
 
@@ -195,6 +198,7 @@ def ws_rules(
                 "stop": r.stop,
                 "error": r.error,
                 "recording": bool(r.dvr_uuid),
+                "dedup": r.dedup,
             }
             for r in sorted(hub.rules.values(), key=lambda r: (r.type, r.title.lower()))
         ],
@@ -208,6 +212,7 @@ def ws_rules(
         vol.Optional("programme_id"): str,
         vol.Optional("title"): str,
         vol.Optional("channel"): vol.Any(str, None),
+        vol.Optional("dedup"): vol.In(DEDUP_MODES),
     }
 )
 @websocket_api.async_response
@@ -240,11 +245,40 @@ async def ws_add_rule(
         item = hub.programme(channel_from_id, start)
         title = item.title if item else None
     try:
-        rule = await hub.async_add_rule(msg["rule_type"], title, channel, start)
+        rule = await hub.async_add_rule(
+            msg["rule_type"], title, channel, start, msg.get("dedup")
+        )
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "failed", str(err))
         return
     connection.send_result(msg["id"], {"id": rule.id})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/rule/update",
+        vol.Required("rule_id"): str,
+        vol.Required("dedup"): vol.In(DEDUP_MODES),
+    }
+)
+@websocket_api.async_response
+async def ws_update_rule(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Change how a series recording treats repeats."""
+    hub = get_hub(hass)
+    if hub is None:
+        _no_hub(connection, msg["id"])
+        return
+    if not hub.can_edit_rules(connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Not allowed")
+        return
+    try:
+        await hub.async_set_dedup(msg["rule_id"], msg["dedup"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(
