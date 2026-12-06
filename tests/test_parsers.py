@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import time
 
+from custom_components.tv_planner.conflicts import Conflict, find_conflicts
 from custom_components.tv_planner.models import display_name, normalize_name
 from custom_components.tv_planner.rules import (
     Rule,
@@ -104,3 +105,30 @@ def test_patterns() -> None:
     assert not once.matches("daserste", 1300, "Other")
     assert once.expired(10_000)
     assert not exact.expired(10_000)
+
+
+def test_find_conflicts() -> None:
+    """Recordings on one transponder share a tuner; spans merge."""
+    hour = 3600
+    entries = [
+        {"uuid": "a", "start": 20 * hour, "stop": 22 * hour, "mux": "m1"},
+        {"uuid": "b", "start": 20 * hour, "stop": 21 * hour, "mux": "m1"},
+        {"uuid": "c", "start": 21 * hour, "stop": 23 * hour, "mux": "m2"},
+    ]
+
+    def mux(entry):
+        return entry["mux"]
+
+    assert find_conflicts(entries, 2, mux) == []
+    entries.append(
+        {"uuid": "d", "start": 21 * hour + 1800, "stop": 23 * hour, "mux": "m3"}
+    )
+    assert find_conflicts(entries, 2, mux) == [
+        Conflict(21 * hour + 1800, 22 * hour, ["a", "c", "d"], 3)
+    ]
+    # One tuner: a and b fit together; from c on two or three transponders
+    # are needed until c and d end.
+    assert find_conflicts(entries, 1, mux) == [
+        Conflict(21 * hour, 23 * hour, ["a", "c", "d"], 3)
+    ]
+    assert find_conflicts(entries, 3, mux) == []

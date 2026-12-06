@@ -25,11 +25,12 @@ import type {
   RulePreview,
   SeriesRule,
   UpcomingRecording,
+  WaitingRecording,
 } from "../types";
 import { TvPlannerBaseCard } from "./base";
 
 type Tab = "all" | "series" | "movies" | "new" | "planned" | "failed";
-const DEDUP_MODES: Dedup[] = ["subtitle", "description", "episode", "off"];
+const DEDUP_MODES: Dedup[] = ["subtitle", "description", "title", "episode", "off"];
 const RELOAD_SECONDS = 300;
 const GROUP_KEY = "tv-planner-recordings-group";
 /** Above this many matches the form warns that the title is too vague. */
@@ -46,6 +47,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
   @state() private groupMode: GroupMode = "rule";
   @state() private busy = "";
   @state() private adding = false;
+  @state() private addMode: "series" | "once" = "series";
   @state() private newTitle = "";
   @state() private newChannel = "";
   @state() private newDedup = "";
@@ -185,7 +187,8 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     return !!this.rec?.dvr && !!this.rec.can_edit;
   }
 
-  private startAdd(): void {
+  private startAdd(mode: "series" | "once" = this.addMode): void {
+    this.addMode = mode;
     this.tab = "planned";
     this.folder = undefined;
     this.searching = false;
@@ -238,13 +241,29 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
 
   private async submitAdd(): Promise<void> {
     const title = this.newTitle.replace(/\s+/g, " ").trim();
-    if (!title.replace(/\*/g, "").trim() || this.busy || this.preview?.too_short) return;
+    const hass = this.hass;
+    if (!hass || !title.replace(/\*/g, "").trim() || this.busy || this.preview?.too_short) return;
     this.busy = "add";
     this.addError = "";
     try {
-      await this.store().addSeries(title, this.newChannel || null, this.newDedup || undefined);
-      this.cancelAdd();
-      this.added = title;
+      if (this.addMode === "once") {
+        const rule = await this.store().addOnce(title, this.newChannel || null);
+        const channel = rule.channel ? this.channel(rule.channel)?.name : undefined;
+        this.cancelAdd();
+        this.added =
+          rule.waiting || rule.start == null
+            ? t(hass, "rec_added_waiting", { t: title })
+            : t(hass, "rec_added_once", {
+                t: title,
+                d: [`${dayLabel(hass, rule.start, this.now)} ${fmtTime(hass, rule.start)}`, channel]
+                  .filter(Boolean)
+                  .join(" · "),
+              });
+      } else {
+        await this.store().addSeries(title, this.newChannel || null, this.newDedup || undefined);
+        this.cancelAdd();
+        this.added = t(hass, "rec_added", { t: title });
+      }
       await this.loadRecordings(true);
     } catch (err: any) {
       this.addError = err?.message || t(this.hass, "error");
@@ -336,6 +355,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     const unseen = rec?.items.filter((i) => !i.watched).length ?? 0;
     const planned = rec?.upcoming.length ?? 0;
     const failed = rec?.failed.length ?? 0;
+    const conflicts = rec?.conflicts?.length ?? 0;
     const tabs: [Tab, string, number | null][] = [
       ["all", t(hass, "rec_all"), null],
       ["series", t(hass, "rec_series"), null],
@@ -369,11 +389,12 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
         : html`<div class="tabs">
             ${tabs.map(
               ([key, label, count]) => html`<button
-                class="chip ${key === "failed" ? "bad" : ""}"
+                class="chip ${key === "failed" ? "bad" : ""} ${key === "planned" && conflicts ? "warn" : ""}"
                 aria-pressed=${this.tab === key ? "true" : "false"}
+                title=${key === "planned" && conflicts ? t(hass, "rec_conflict") : nothing}
                 @click=${() => this.setTab(key)}
               >
-                ${label}${count != null ? html`<span class="count">${count}</span>` : nothing}
+                ${key === "planned" && conflicts ? icon(ICONS.alert, "icon small") : nothing}${label}${count != null ? html`<span class="count">${count}</span>` : nothing}
               </button>`,
             )}
           </div>`}
@@ -593,22 +614,50 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
       const day = startOfDay(hass, u.start);
       days.set(day, [...(days.get(day) ?? []), u]);
     }
+    const conflicts = rec.conflicts ?? [];
+    const inConflict = new Set(conflicts.flatMap((c) => c.uuids));
     return html`${this.adding ? this.renderAddForm() : nothing}
-      ${this.added ? html`<div class="ok-note">${t(hass, "rec_added", { t: this.added })}</div>` : nothing}
+      ${this.added ? html`<div class="ok-note">${this.added}</div>` : nothing}
+      ${conflicts.map(
+        (c) => html`<div class="conflict" role="alert">
+          ${icon(ICONS.alert, "icon")}
+          <div>
+            <div>
+              <b>${t(hass, "rec_conflict")}</b> · ${dayLabel(hass, c.start, this.now)}
+              ${fmtTime(hass, c.start)}–${fmtTime(hass, c.stop)}
+            </div>
+            <div class="muted">
+              ${t(hass, "rec_conflict_text", { n: c.uuids.length, m: c.transponders, t: rec.tuners ?? "?" })}
+            </div>
+          </div>
+        </div>`,
+      )}
       ${rec.upcoming.length
         ? [...days.entries()].map(
             ([day, entries]) => html`<div class="section">
                 <span class="stitle">${dayLabel(hass, day + 43200, this.now)}</span>
               </div>
-              <div class="list">${entries.map((u) => this.renderPlannedRow(u))}</div>`,
+              <div class="list">${entries.map((u) => this.renderPlannedRow(u, inConflict.has(u.uuid)))}</div>`,
           )
         : html`<div class="message">${rec.dvr_error ?? t(hass, "rec_nothing_planned")}</div>`}
+      ${rec.waiting?.length
+        ? html`<div class="section">
+              <span class="stitle">${t(hass, "rec_waiting")}</span>
+              <span class="muted">${rec.waiting.length}</span>
+            </div>
+            <div class="list">${rec.waiting.map((w) => this.renderWaiting(w, rec))}</div>`
+        : nothing}
       ${rec.dvr || rec.series.length
         ? html`<div class="section">
               <span class="stitle">${t(hass, "rec_series_rules")}</span>
               ${rec.series.length ? html`<span class="muted">${rec.series.length}</span>` : nothing}
               ${this.canAdd() && !this.adding
-                ? html`<button class="chip add-chip" @click=${() => this.startAdd()}>
+                ? html`<button
+                    class="chip add-chip"
+                    title=${t(hass, "rec_add_series")}
+                    aria-label=${t(hass, "rec_add_series")}
+                    @click=${() => this.startAdd("series")}
+                  >
                     ${icon(ICONS.plus, "icon small")}<span>${t(hass, "rec_add_series")}</span>
                   </button>`
                 : nothing}
@@ -626,9 +675,24 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     const preview = this.preview;
     const tooShort = !!preview?.too_short;
     const dedupLabel = t(hass, "dedup");
+    const once = this.addMode === "once";
+    const first = preview?.items.find((i) => i.s > this.now);
+    const mode = (value: "series" | "once") =>
+      html`<button
+        class="chip"
+        aria-pressed=${this.addMode === value ? "true" : "false"}
+        @click=${() => {
+          this.addMode = value;
+          this.addError = "";
+          this.addInput?.focus();
+        }}
+      >
+        ${icon(value === "series" ? ICONS.series : ICONS.record, "icon small")}<span>${t(hass, `rec_mode_${value}`)}</span>
+      </button>`;
     return html`<div class="add-form">
       <div class="add-head">
-        <span class="stitle">${t(hass, "rec_add_series")}</span>
+        <span class="stitle">${t(hass, "rec_add_new")}</span>
+        <div class="add-modes" role="group">${mode("series")}${mode("once")}</div>
         <button class="icon-btn" title=${t(hass, "rec_add_cancel")} aria-label=${t(hass, "rec_add_cancel")} @click=${() => this.cancelAdd()}>
           ${icon(ICONS.close, "icon")}
         </button>
@@ -639,7 +703,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
           type="text"
           autocomplete="off"
           enterkeyhint="done"
-          placeholder=${t(hass, "rec_add_placeholder")}
+          placeholder=${t(hass, once ? "rec_add_once_placeholder" : "rec_add_placeholder")}
           .value=${this.newTitle}
           @input=${(ev: Event) => {
             this.newTitle = (ev.target as HTMLInputElement).value;
@@ -668,21 +732,38 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
           )}
         </select>
       </div>
-      <label class="add-dedup">
-        <span class="muted">${dedupLabel}</span>
-        <select @change=${(ev: Event) => (this.newDedup = (ev.target as HTMLSelectElement).value)}>
-          <option value="" ?selected=${!this.newDedup}>${t(hass, "rec_add_dedup_default")}</option>
-          ${DEDUP_MODES.map(
-            (mode) =>
-              html`<option value=${mode} ?selected=${mode === this.newDedup}>${t(hass, `dedup_${mode}`)}</option>`,
-          )}
-        </select>
-      </label>
+      ${once
+        ? nothing
+        : html`<label class="add-dedup">
+            <span class="muted">${dedupLabel}</span>
+            <select @change=${(ev: Event) => (this.newDedup = (ev.target as HTMLSelectElement).value)}>
+              <option value="" ?selected=${!this.newDedup}>
+                ${preview?.dedup
+                  ? t(hass, "rec_add_dedup_std", { x: t(hass, `dedup_${preview.dedup}`) })
+                  : t(hass, "rec_add_dedup_default")}
+              </option>
+              ${DEDUP_MODES.map(
+                (m) => html`<option value=${m} ?selected=${m === this.newDedup}>${t(hass, `dedup_${m}`)}</option>`,
+              )}
+            </select>
+          </label>`}
       <div class="add-hint muted">
-        ${hasText ? t(hass, `rec_pat_${info.kind}`, { x: info.text }) : t(hass, "rec_pat_help")}
-        ${hasText && preview?.name && !tooShort ? ` ${t(hass, "rec_pat_name", { x: preview.name })}` : ""}
+        ${once
+          ? t(hass, "rec_once_help")
+          : html`${hasText ? t(hass, `rec_pat_${info.kind}`, { x: info.text }) : t(hass, "rec_pat_help")}
+            ${hasText && preview?.name && !tooShort ? ` ${t(hass, "rec_pat_name", { x: preview.name })}` : ""}`}
       </div>
-      ${hasText ? this.renderPreview() : nothing}
+      ${hasText && once && preview && !this.previewLoading && !tooShort
+        ? html`<div class="preview ${first ? "" : "muted"}">
+            ${first
+              ? t(hass, "rec_once_next", {
+                  d: `${dayLabel(hass, first.s, this.now)} ${fmtTime(hass, first.s)}`,
+                  c: (first.ch && this.channel(first.ch)?.name) || "",
+                })
+              : t(hass, "rec_once_none")}
+          </div>`
+        : nothing}
+      ${hasText && (!once || tooShort || !preview || this.previewLoading) ? this.renderPreview() : nothing}
       ${this.addError ? html`<div class="add-error">${this.addError}</div>` : nothing}
       <div class="add-actions">
         <button
@@ -690,7 +771,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
           ?disabled=${!hasText || tooShort || !!this.busy}
           @click=${() => this.submitAdd()}
         >
-          ${icon(ICONS.series, "icon small")}<span>${t(hass, "rec_add_create")}</span>
+          ${icon(once ? ICONS.record : ICONS.series, "icon small")}<span>${t(hass, "rec_add_create")}</span>
         </button>
         <button class="chip" @click=${() => this.cancelAdd()}>${t(hass, "rec_add_cancel")}</button>
       </div>
@@ -730,12 +811,12 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     </div>`;
   }
 
-  private renderPlannedRow(u: UpcomingRecording) {
+  private renderPlannedRow(u: UpcomingRecording, conflict = false) {
     const hass = this.hass!;
     const channel = u.channel ? this.channel(u.channel) : undefined;
     const clickable = !!u.programme_id;
     return html`<button
-      class="row planned"
+      class="row planned ${conflict ? "conflict-row" : ""}"
       ?disabled=${!clickable}
       @click=${() => {
         if (!u.programme_id || !this.hass) return;
@@ -749,10 +830,40 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
           ${u.status === "recording" ? html`<span class="rec-dot"></span> ` : nothing}${u.title}
           ${u.series ? icon(ICONS.series, "flag series") : nothing}
         </div>
-        ${u.subtitle ? html`<div class="rd muted ellipsis">${u.subtitle}</div>` : nothing}
+        ${conflict
+          ? html`<div class="rd warn ellipsis">
+              ${t(hass, "rec_conflict_row")}${u.subtitle ? html` <span class="muted">· ${u.subtitle}</span>` : nothing}
+            </div>`
+          : u.subtitle
+            ? html`<div class="rd muted ellipsis">${u.subtitle}</div>`
+            : nothing}
       </div>
       <div class="rwhen muted">${fmtDuration(hass, u.stop - u.start)}</div>
     </button>`;
+  }
+
+  private renderWaiting(w: WaitingRecording, rec: RecordingsData) {
+    const hass = this.hass!;
+    const channel = w.channel ? (this.channel(w.channel)?.name ?? w.channel) : t(hass, "rec_all_channels");
+    const notes = [channel, w.error ?? t(hass, "rec_waiting_note")];
+    return html`<div class="row rule-row">
+      <span class="state">${icon(ICONS.record, "flag once")}</span>
+      <div class="rmain">
+        <div class="rt ellipsis">${w.title}</div>
+        <div class="rd muted ellipsis ${w.error ? "warn" : ""}">${notes.join(" · ")}</div>
+      </div>
+      ${rec.can_edit
+        ? html`<button
+            class="icon-btn"
+            title=${t(hass, "rec_waiting_remove")}
+            aria-label=${t(hass, "rec_waiting_remove")}
+            ?disabled=${!!this.busy}
+            @click=${() => this.run(`rule:${w.id}`, () => this.store().removeRule(w.id))}
+          >
+            ${icon(ICONS.close, "icon")}
+          </button>`
+        : nothing}
+    </div>`;
   }
 
   private renderSeriesRule(rule: SeriesRule, rec: RecordingsData) {
@@ -935,8 +1046,42 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
       .add-head {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        gap: 8px;
         margin-bottom: 8px;
+      }
+      .add-head .stitle {
+        white-space: nowrap;
+      }
+      .add-modes {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .flag.once {
+        color: var(--tvp-rec);
+      }
+      .rd.warn {
+        color: var(--warning-color, #ffa600);
+      }
+      .conflict {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin: 4px 4px 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(255, 166, 0, 0.1);
+        border: 1px solid rgba(255, 166, 0, 0.45);
+      }
+      .conflict > .icon {
+        color: var(--warning-color, #ffa600);
+        flex: none;
+      }
+      .conflict-row .time {
+        color: var(--warning-color, #ffa600);
+      }
+      .chip.warn {
+        color: var(--warning-color, #ffa600);
       }
       .add-fields {
         display: flex;
@@ -1312,6 +1457,10 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
         }
         /* Leave the room to the tabs; the icon and its tooltip say enough. */
         .chip.group span {
+          display: none;
+        }
+        .add-modes .chip svg,
+        .add-chip span {
           display: none;
         }
       }

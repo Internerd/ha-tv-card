@@ -30,6 +30,7 @@ add_rule:
           options:
             - subtitle
             - description
+            - title
             - episode
             - "off"
 

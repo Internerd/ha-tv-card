@@ -203,6 +203,7 @@ def ws_rules(
                 "error": r.error,
                 "recording": bool(r.dvr_uuid),
                 "dedup": r.dedup,
+                "waiting": r.is_waiting,
             }
             for r in sorted(hub.rules.values(), key=lambda r: (r.type, r.title.lower()))
         ],
@@ -255,7 +256,15 @@ async def ws_add_rule(
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "failed", str(err))
         return
-    connection.send_result(msg["id"], {"id": rule.id})
+    connection.send_result(
+        msg["id"],
+        {
+            "id": rule.id,
+            "waiting": rule.is_waiting,
+            "channel": rule.channel,
+            "start": rule.start,
+        },
+    )
 
 
 @websocket_api.websocket_command(
@@ -443,6 +452,27 @@ async def ws_recordings(
             "dvr": hub.dvr is not None,
             "dvr_error": hub.dvr_error,
             "upcoming": _upcoming(hub),
+            "waiting": [
+                {
+                    "id": r.id,
+                    "title": r.title,
+                    "channel": r.channel,
+                    "created": int(r.created),
+                    "error": r.error,
+                }
+                for r in sorted(hub.rules.values(), key=lambda r: r.created)
+                if r.is_waiting
+            ],
+            "tuners": hub.tuners,
+            "conflicts": [
+                {
+                    "start": c.start,
+                    "stop": c.stop,
+                    "uuids": c.uuids,
+                    "transponders": c.transponders,
+                }
+                for c in hub.conflicts
+            ],
             "can_edit": hub.can_edit_rules(connection.user.is_admin),
         },
     )

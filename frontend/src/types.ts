@@ -74,7 +74,7 @@ export interface Programme {
   ch?: string;
 }
 
-export type Dedup = "subtitle" | "description" | "episode" | "off";
+export type Dedup = "subtitle" | "description" | "title" | "episode" | "off";
 
 export interface ProgrammeDetail extends Programme {
   d: string | null;
@@ -178,6 +178,32 @@ export interface RulePreview {
   too_short: boolean;
   titles: { title: string; count: number }[];
   items: Programme[];
+  /** Repeat handling a new series with this title gets by default. */
+  dedup?: Dedup;
+}
+
+/** Recordings that need more transponders at once than there are tuners. */
+export interface RecordingConflict {
+  start: number;
+  stop: number;
+  uuids: string[];
+  transponders: number;
+}
+
+/** A single recording whose programme is not in the guide yet. */
+export interface WaitingRecording {
+  id: string;
+  title: string;
+  channel: string | null;
+  created: number;
+  error?: string | null;
+}
+
+export interface AddedRule {
+  id: string;
+  waiting: boolean;
+  channel: string | null;
+  start: number | null;
 }
 
 export interface FailedRecording {
@@ -198,6 +224,10 @@ export interface RecordingsData {
   series: SeriesRule[];
   failed: FailedRecording[];
   upcoming: UpcomingRecording[];
+  waiting?: WaitingRecording[];
+  /** Tuners of the recorder (null = unknown). */
+  tuners?: number | null;
+  conflicts?: RecordingConflict[];
   dvr: boolean;
   dvr_error?: string | null;
   can_edit: boolean;

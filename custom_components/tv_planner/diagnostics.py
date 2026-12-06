@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .const import VERSION
+from .const import OPT_TUNERS, VERSION
 from .hub import TvPlannerConfigEntry, TvPlannerHub
 from .sources import SourceError
 from .sources.tvheadend import TvheadendSource
@@ -51,6 +51,7 @@ async def async_get_config_entry_diagnostics(
     dvr = hub.dvr
     if dvr is not None:
         data["recorder"] = await _recorder(dvr)
+        data["conflicts"] = _conflicts(hub)
     if hub.library_uri:
         data["library"] = await _library(hub)
     return data
@@ -72,6 +73,25 @@ async def _library(hub: TvPlannerHub) -> dict[str, Any]:
         "in_folders": sum(1 for item in items if item["folder"]),
         "series": len(library["series"]),
         "failed": len(library["failed"]),
+    }
+
+
+def _conflicts(hub: TvPlannerHub) -> dict[str, Any]:
+    """Where the tuner count comes from and what the conflict check sees."""
+    info = hub.tuner_info
+    manual = bool(hub.options.get(OPT_TUNERS))
+    return {
+        "tuners": hub.tuners,
+        "tuners_from": "options" if manual else ("tvheadend" if hub.tuners else None),
+        "tuners_detected": info.tuners if info else None,
+        "channels_with_transponder": len(info.channel_mux) if info else 0,
+        "transponders": len(set(info.channel_mux.values())) if info else 0,
+        "recordings_on_known_transponder": sum(
+            1
+            for e in hub.dvr_entries
+            if info is not None and e.get("channel") in info.channel_mux
+        ),
+        "conflicts": len(hub.conflicts),
     }
 
 

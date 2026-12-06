@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "tv_planner"
 NAME: Final = "TV Planner"
-VERSION: Final = "0.2.1"
+VERSION: Final = "0.3.0"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/tv_planner_static"
@@ -64,6 +64,9 @@ OPT_DAYS_AHEAD: Final = "days_ahead"
 OPT_REMINDER_LEAD: Final = "reminder_lead"
 OPT_RULES_ADMIN_ONLY: Final = "rules_admin_only"
 OPT_LIBRARY: Final = "library"
+OPT_DEDUP: Final = "dedup"
+OPT_DEDUP_PATTERN: Final = "dedup_pattern"
+OPT_TUNERS: Final = "tuners"
 
 CH_NAME: Final = "name"
 CH_ALIASES: Final = "aliases"
@@ -83,10 +86,14 @@ DEFAULT_TAG: Final = "tv_planner"
 DEDUP_MODES: Final = {
     "subtitle": 8,
     "description": 9,
+    "title": 7,
     "episode": 6,
     "off": 0,
 }
 DEFAULT_DEDUP: Final = "subtitle"
+# Wildcard rules such as "Tatort*": the subtitle of films is often only
+# "Film, <country> <year>", so the description tells repeats apart.
+DEFAULT_DEDUP_PATTERN: Final = "description"
 # Tvheadend "Recording info retention period": only "forever" keeps the
 # history that duplicate detection needs.
 TVH_RETENTION_FOREVER: Final = 2147483647
@@ -116,6 +123,7 @@ RECORDING_RULES: Final = (RULE_SERIES, RULE_ONCE)
 SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"
 EVENT_TYPE_REMINDER: Final = "reminder"
 EVENT_TYPE_FAVORITE: Final = "favorite_starting"
+EVENT_TYPE_CONFLICT: Final = "conflict"
 
 STORAGE_VERSION: Final = 1
 STORAGE_KEY_RULES: Final = f"{DOMAIN}.rules"

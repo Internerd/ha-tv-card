@@ -9,6 +9,7 @@ from urllib.parse import parse_qs
 
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -19,7 +20,10 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.tv_planner.const import (
     DOMAIN,
+    OPT_DEDUP,
+    OPT_DEDUP_PATTERN,
     OPT_RULES_ADMIN_ONLY,
+    OPT_TUNERS,
     TVH_RETENTION_FOREVER,
     TVH_RETENTION_ON_REMOVE,
 )
@@ -90,6 +94,18 @@ async def receive_result(client) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         events.append(message)
 
 
+def _input(kind: str, enabled: bool, networks: list[str]) -> dict[str, Any]:
+    """An input as api/idnode/load returns it."""
+    return {
+        "uuid": f"in-{kind}-{enabled}-{len(networks)}",
+        "class": kind,
+        "params": [
+            {"id": "enabled", "type": "bool", "value": enabled},
+            {"id": "networks", "type": "str", "value": networks},
+        ],
+    }
+
+
 class FakeTvheadend:
     """Answers the Tvheadend API calls used by the integration."""
 
@@ -97,6 +113,34 @@ class FakeTvheadend:
         self.now = now
         self.hour = now - now % 3600
         self.upcoming: list[dict[str, Any]] = []
+        # Programme titles by hour offset that replace the generated ones.
+        self.titles: dict[int, str] = {1: "Tatort"}
+        self.channels: list[dict[str, Any]] = [
+            {
+                "uuid": "uuid-ard",
+                "name": "Das Erste HD",
+                "number": 1,
+                "enabled": True,
+                "services": ["svc-ard"],
+            },
+            {
+                "uuid": "uuid-arte",
+                "name": "arte HD",
+                "number": 7,
+                "enabled": True,
+                "services": ["svc-arte"],
+            },
+        ]
+        # Service -> transponder; tuners as Tvheadend lists its inputs.
+        self.services = {"svc-ard": "mux-1", "svc-arte": "mux-2"}
+        self.inputs: list[dict[str, Any]] = [
+            _input("linuxdvb_frontend_dvbs", True, ["net-1"]),
+            _input("linuxdvb_frontend_dvbs", True, ["net-1"]),
+            _input("linuxdvb_frontend_dvbs", False, ["net-1"]),
+            _input("linuxdvb_frontend_dvbs", True, []),
+            _input("iptv_input", True, ["net-2"]),
+        ]
+        self.admin = True
         self.posts: list[tuple[str, dict[str, Any]]] = []
         self.retention = TVH_RETENTION_ON_REMOVE
         self.autorecs: list[dict[str, Any]] = []
@@ -108,25 +152,9 @@ class FakeTvheadend:
 
     def register(self, mock: AiohttpClientMocker) -> None:
         mock.get(f"{TVH}/api/serverinfo", json={"sw_version": "4.3"})
-        mock.get(
-            f"{TVH}/api/channel/grid",
-            json={
-                "entries": [
-                    {
-                        "uuid": "uuid-ard",
-                        "name": "Das Erste HD",
-                        "number": 1,
-                        "enabled": True,
-                    },
-                    {
-                        "uuid": "uuid-arte",
-                        "name": "arte HD",
-                        "number": 7,
-                        "enabled": True,
-                    },
-                ]
-            },
-        )
+        mock.get(f"{TVH}/api/channel/grid", side_effect=self._channels)
+        mock.get(f"{TVH}/api/idnode/load", side_effect=self._inputs)
+        mock.get(f"{TVH}/api/mpegts/service/grid", side_effect=self._services)
         mock.get(f"{TVH}/api/epg/events/grid", side_effect=self._events)
         mock.get(f"{TVH}/api/dvr/config/grid", side_effect=self._profiles)
         mock.get(f"{TVH}/api/dvr/autorec/grid", side_effect=self._autorecs)
@@ -155,7 +183,7 @@ class FakeTvheadend:
                         "channelUuid": "uuid-ard",
                         "start": start,
                         "stop": start + 3600,
-                        "title": "Tatort" if index == 1 else f"TVH {index}",
+                        "title": self.titles.get(index, f"TVH {index}"),
                         "subtitle": "Folge",
                         "description": "Beschreibung",
                         "genre": [16],
@@ -164,6 +192,24 @@ class FakeTvheadend:
         return AiohttpClientMockResponse(
             method, url, json={"entries": entries, "totalCount": len(entries)}
         )
+
+    async def _channels(self, method, url, data):
+        return AiohttpClientMockResponse(method, url, json={"entries": self.channels})
+
+    async def _inputs(self, method, url, data):
+        assert url.query.get("class") == "mpegts_input"
+        # Tvheadend leaves out what the account may not see.
+        entries = self.inputs if self.admin else []
+        return AiohttpClientMockResponse(method, url, json={"entries": entries})
+
+    async def _services(self, method, url, data):
+        if not self.admin:
+            return AiohttpClientMockResponse(method, url, status=403)
+        entries = [
+            {"uuid": uuid, "multiplex_uuid": mux, "multiplex": "11494 H"}
+            for uuid, mux in self.services.items()
+        ]
+        return AiohttpClientMockResponse(method, url, json={"entries": entries})
 
     async def _profiles(self, method, url, data):
         entries = [
@@ -468,6 +514,241 @@ async def test_series_dedup(
     tvh.posts.clear()
     await hub._async_poll_dvr(dvr)
     assert not [p for p, _ in tvh.posts if p == "/api/idnode/save"]
+
+
+async def test_dedup_defaults(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Wildcard series compare descriptions; the options set both defaults."""
+    tvh = FakeTvheadend(int(time.time()))
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    assert hub.default_dedup("Tatort") == "subtitle"
+    assert hub.default_dedup("Tatort*") == "description"
+
+    rule = await hub.async_add_rule("series", "Tatort*")
+    conf = json.loads(tvh.posts[-1][1]["conf"])
+    assert conf["record"] == 9
+    assert conf["name"] == "Tatort"
+    assert rule.dedup == "description"
+
+    # Both defaults live in the options (Recordings), not in the source.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "recordings"}
+    )
+    assert result["step_id"] == "recordings"
+    defaults = {
+        str(key): key.default()
+        for key in result["data_schema"].schema
+        if callable(key.default)
+    }
+    assert defaults[OPT_DEDUP] == "subtitle"
+    assert defaults[OPT_DEDUP_PATTERN] == "description"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {OPT_DEDUP: "title", OPT_DEDUP_PATTERN: "episode"}
+    )
+    assert result["type"] == "create_entry"
+    assert entry.options[OPT_DEDUP] == "title"
+    await hass.async_block_till_done(wait_background_tasks=True)
+    hub = entry.runtime_data
+    rule = await hub.async_add_rule("series", "Polizeiruf")
+    assert json.loads(tvh.posts[-1][1]["conf"])["record"] == 7
+    assert rule.dedup == "title"
+    rule = await hub.async_add_rule("series", "Polizeiruf 110*")
+    assert json.loads(tvh.posts[-1][1]["conf"])["record"] == 6
+
+
+async def test_single_recording_by_title(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    """A single recording by title takes the next airing or waits for one."""
+    now = int(time.time())
+    tvh = FakeTvheadend(now)
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    hour = now - now % 3600
+
+    # In the guide: the next airing is recorded right away.
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "tv_planner/rule/add", "rule_type": "once", "title": "tatort"}
+    )
+    response = await client.receive_json()
+    assert response["success"], response
+    assert response["result"]["waiting"] is False
+    assert response["result"]["start"] == hour + 3600
+    assert response["result"]["channel"] == "daserste"
+    path, data = tvh.posts[-1]
+    assert path == "/api/dvr/entry/create_by_event"
+    assert data["event_id"] == 1001
+
+    # Not in the guide yet: the rule waits and does not expire.
+    tvh.posts.clear()
+    result = await hass.services.async_call(
+        DOMAIN,
+        "add_rule",
+        {"type": "once", "title": "Der lange Film"},
+        blocking=True,
+        return_response=True,
+    )
+    rule = hub.rules[result["rule_id"]]
+    assert rule.is_waiting and rule.dvr_uuid is None
+    assert not tvh.posts
+    assert not rule.expired(now + 30 * 86400)
+    await client.send_json_auto_id({"type": "tv_planner/recordings"})
+    data = (await client.receive_json())["result"]
+    assert [w["title"] for w in data["waiting"]] == ["Der lange Film"]
+
+    # Adding it again does not make a second rule.
+    again = await hub.async_add_rule("once", "Der lange Film")
+    assert again.id == rule.id
+
+    # Polling without a guide change does not search again.
+    tvh.titles[4] = "Der lange Film"
+    await hub._async_poll_dvr(hub.dvr)
+    assert rule.is_waiting
+
+    # Once the guide has it, the recording is scheduled.
+    await hub.async_refresh()
+    assert not rule.is_waiting
+    assert rule.start == hour + 4 * 3600
+    assert rule.channel == "daserste"
+    assert rule.dvr_uuid == "dvr-1"
+    assert tvh.posts[-1][0] == "/api/dvr/entry/create_by_event"
+    assert tvh.posts[-1][1]["event_id"] == 1004
+
+    # Too vague wildcards are refused for single recordings as well.
+    with pytest.raises(HomeAssistantError):
+        await hub.async_add_rule("once", "a*")
+
+
+def _timer(uuid: str, channel: str, start: int, stop: int, **extra: Any) -> dict:
+    """A Tvheadend timer as grid_upcoming returns it."""
+    return {
+        "uuid": uuid,
+        "channel": channel,
+        "start": start,
+        "stop": stop,
+        "start_real": start - 120,
+        "stop_real": stop + 300,
+        "disp_title": f"Film {uuid}",
+        "sched_status": "scheduled",
+        "enabled": True,
+        **extra,
+    }
+
+
+async def test_recording_conflicts(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    """More transponders at once than tuners raise a conflict."""
+    now = int(time.time())
+    evening = now - now % 3600 + 4 * 3600
+    tvh = FakeTvheadend(now)
+    tvh.channels += [
+        {"uuid": "uuid-zdf", "name": "ZDF", "enabled": True, "services": ["s-z"]},
+        {
+            "uuid": "uuid-pro7",
+            "name": "ProSieben",
+            "enabled": True,
+            "services": ["s-p"],
+        },
+    ]
+    # ZDF shares the transponder of Das Erste.
+    tvh.services.update({"s-z": "mux-1", "s-p": "mux-3"})
+    tvh.upcoming = [
+        _timer("t1", "uuid-ard", evening, evening + 5400),
+        _timer("t2", "uuid-zdf", evening, evening + 3600),
+        _timer("t3", "uuid-arte", evening + 1800, evening + 7200),
+        # Disabled timers do not record.
+        _timer("t4", "uuid-pro7", evening, evening + 3600, enabled=False),
+    ]
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    assert hub.tuners == 2
+    assert hub.tuner_info.channel_mux["uuid-zdf"] == "mux-1"
+    state = hass.states.get("binary_sensor.tv_planner_recording_conflict")
+    assert state.state == "off"
+    assert state.attributes["tuners"] == 2
+
+    events = []
+    hub_callback = hub.conflict_callback
+    assert hub_callback is not None
+
+    def _record(data):
+        events.append(data)
+        hub_callback(data)
+
+    hub.conflict_callback = _record
+    tvh.upcoming.append(_timer("t5", "uuid-pro7", evening + 2700, evening + 6000))
+    await hub._async_poll_dvr(hub.dvr)
+    await hass.async_block_till_done()
+    state = hass.states.get("binary_sensor.tv_planner_recording_conflict")
+    assert state.state == "on"
+    (conflict,) = state.attributes["conflicts"]
+    # ZDF runs alongside on the transponder of Das Erste: part of it, no tuner.
+    assert conflict["titles"] == ["Film t1", "Film t2", "Film t3", "Film t5"]
+    assert conflict["transponders"] == 3
+    assert len(events) == 1
+    event = hass.states.get("event.tv_planner_recording_conflict")
+    assert event.attributes["event_type"] == "conflict"
+    assert event.attributes["channels"] == [
+        "Das Erste HD",
+        "ZDF",
+        "arte HD",
+        "ProSieben",
+    ]
+
+    # The same conflict is reported once.
+    tvh.upcoming[-1]["disp_title"] = "Renamed"
+    await hub._async_poll_dvr(hub.dvr)
+    assert len(events) == 1
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "tv_planner/recordings"})
+    data = (await client.receive_json())["result"]
+    assert data["tuners"] == 2
+    assert data["conflicts"][0]["uuids"] == ["t1", "t2", "t3", "t5"]
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["conflicts"] == {
+        "tuners": 2,
+        "tuners_from": "tvheadend",
+        "tuners_detected": 2,
+        "channels_with_transponder": 4,
+        "transponders": 3,
+        "recordings_on_known_transponder": 5,
+        "conflicts": 1,
+    }
+
+
+async def test_conflicts_without_admin(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Without admin rights the tuners come from the options."""
+    now = int(time.time())
+    evening = now - now % 3600 + 4 * 3600
+    tvh = FakeTvheadend(now)
+    tvh.admin = False
+    tvh.upcoming = [
+        _timer("t1", "uuid-ard", evening, evening + 3600),
+        _timer("t2", "uuid-arte", evening, evening + 3600),
+    ]
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    assert entry.runtime_data.tuners is None
+    state = hass.states.get("binary_sensor.tv_planner_recording_conflict")
+    assert state.state == "unavailable"
+
+    hass.config_entries.async_update_entry(entry, options={OPT_TUNERS: 1})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.runtime_data.tuners == 1
+    state = hass.states.get("binary_sensor.tv_planner_recording_conflict")
+    assert state.state == "on"
 
 
 async def test_retention_issue_and_diagnostics(

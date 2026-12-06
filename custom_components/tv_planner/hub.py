@@ -18,6 +18,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .conflicts import Conflict, find_conflicts
 from .const import (
     CH_ALIASES,
     CH_LOGO,
@@ -26,6 +27,8 @@ from .const import (
     CH_OFFSET,
     DEDUP_MODES,
     DEFAULT_DAYS_AHEAD,
+    DEFAULT_DEDUP,
+    DEFAULT_DEDUP_PATTERN,
     DEFAULT_REMINDER_LEAD,
     DOMAIN,
     EVENT_TYPE_FAVORITE,
@@ -36,9 +39,12 @@ from .const import (
     OPT_CHANNEL_SORT,
     OPT_CHANNELS,
     OPT_DAYS_AHEAD,
+    OPT_DEDUP,
+    OPT_DEDUP_PATTERN,
     OPT_LIBRARY,
     OPT_REMINDER_LEAD,
     OPT_RULES_ADMIN_ONLY,
+    OPT_TUNERS,
     RULE_FAVORITE,
     RULE_ONCE,
     RULE_REMINDER,
@@ -71,13 +77,14 @@ from .rules import (
 )
 from .sources import EpgSource, SourceError, create_source
 from .sources.satip import SatIpSource
-from .sources.tvheadend import TvheadendSource
+from .sources.tvheadend import TunerInfo, TvheadendSource
 
 _LOGGER = logging.getLogger(__name__)
 
 TICK = timedelta(seconds=30)
 DVR_POLL_SECONDS = 60
 PROFILE_CHECK_SECONDS = 6 * 3600
+TUNER_CHECK_SECONDS = 6 * 3600
 DEFAULT_CHANNEL_LIMIT = 40
 UNSELECTED_DAYS = 2
 OVERLAP_TOLERANCE = 120
@@ -103,6 +110,9 @@ class TvPlannerHub:
         self.dvr_error: str | None = None
         self._dvr_poll = 0.0
         self._dvr_signature: Any = None
+        # Bumped on every rebuild; waiting single recordings search again.
+        self._guide_version = 0
+        self._waiting_checked = -1
         self._profile_check = 0.0
         self._listeners: set[Listener] = set()
         self._fired: dict[str, float] = {}
@@ -125,6 +135,13 @@ class TvPlannerHub:
         self._library_lock = asyncio.Lock()
         self._last_cleanup = 0.0
         self.event_callback: Callable[[str, dict[str, Any]], None] | None = None
+        self.conflict_callback: Callable[[dict[str, Any]], None] | None = None
+        # Recordings that need more tuners than the recorder has.
+        self.conflicts: list[Conflict] = []
+        self.tuner_info: TunerInfo | None = None
+        self._tuner_check = 0.0
+        # Conflicts already reported (None until tuners are known).
+        self._conflict_keys: set[str] | None = None
 
     # ------------------------------------------------------------ set-up
 
@@ -147,6 +164,16 @@ class TvPlannerHub:
     def library_uri(self) -> str | None:
         """Media source folder with the finished recordings, if configured."""
         return self.options.get(OPT_LIBRARY) or None
+
+    def default_dedup(self, title: str) -> str:
+        """Duplicate handling for a new series rule with this title."""
+        if "*" in title:
+            value = self.options.get(OPT_DEDUP_PATTERN, DEFAULT_DEDUP_PATTERN)
+        else:
+            # Older setups keep the default on the Tvheadend source.
+            fallback = self.dvr.dedup if self.dvr is not None else DEFAULT_DEDUP
+            value = self.options.get(OPT_DEDUP, fallback)
+        return value if value in DEDUP_MODES else DEFAULT_DEDUP
 
     @property
     def dvr(self) -> TvheadendSource | None:
@@ -450,6 +477,7 @@ class TvPlannerHub:
             programmes[channel.key] = merged
         self.programmes = programmes
         self._starts = {k: [p.start for p in v] for k, v in programmes.items()}
+        self._guide_version += 1
 
     def channel(self, key: str) -> Channel | None:
         """Return a channel by key (selected or not)."""
@@ -522,6 +550,7 @@ class TvPlannerHub:
             "items": [],
             "too_short": "*" in title
             and len(text.replace(" ", "")) < MIN_PATTERN_CHARS,
+            "dedup": self.default_dedup(title),
         }
         if not text:
             return out
@@ -547,6 +576,24 @@ class TvPlannerHub:
         ]
         out["items"] = found[:limit]
         return out
+
+    def next_airing(
+        self, title: str, channel: str | None = None
+    ) -> tuple[str, Programme] | None:
+        """Next airing of a title on a channel the recorder can tune."""
+        rule = Rule(type=RULE_SERIES, title=title, channel=channel)
+        now = int(time.time())
+        best: tuple[str, Programme] | None = None
+        for ch in self.channels:
+            if (channel and ch.key != channel) or self.tvh_uuid(ch.key) is None:
+                continue
+            for item in self.programmes_between(ch.key, now, now + 30 * 86400):
+                if best is not None and item.start >= best[1].start:
+                    break
+                if item.start > now and rule.matches(ch.key, item.start, item.title):
+                    best = (ch.key, item)
+                    break
+        return best
 
     def search(self, query: str, limit: int = 50) -> list[tuple[str, Programme]]:
         """Find upcoming programmes by title/subtitle."""
@@ -666,7 +713,7 @@ class TvPlannerHub:
             if found is None:
                 raise HomeAssistantError(f"Unknown channel {channel}")
             channel = found.key
-        if rule_type in (RULE_ONCE, RULE_REMINDER):
+        if rule_type == RULE_REMINDER or (rule_type == RULE_ONCE and start is not None):
             if not channel or start is None:
                 raise HomeAssistantError("Channel and start time are required")
             item = self.programme(channel, start) or self.programme_at(channel, start)
@@ -677,15 +724,21 @@ class TvPlannerHub:
         if not title or not title.strip("* "):
             raise HomeAssistantError("A title is required")
         if (
-            rule_type == RULE_SERIES
+            rule_type in (RULE_SERIES, RULE_ONCE)
             and "*" in title
             and len(pattern_text(title).replace(" ", "")) < MIN_PATTERN_CHARS
         ):
             raise HomeAssistantError(
-                f"A series pattern needs at least {MIN_PATTERN_CHARS} letters"
+                f"A title pattern needs at least {MIN_PATTERN_CHARS} letters"
             )
         if rule_type in (RULE_SERIES, RULE_ONCE) and self.dvr is None:
             raise HomeAssistantError("No Tvheadend server with recordings configured")
+        # A single recording by title: the next airing, or wait for one.
+        if rule_type == RULE_ONCE and item is None:
+            found = self.next_airing(title, channel)
+            if found is not None:
+                channel, item = found
+                start = item.start
 
         if existing := self.find_rule(rule_type, title, channel, start):
             return existing
@@ -697,8 +750,8 @@ class TvPlannerHub:
             stop=item.stop if item else None,
         )
         if rule_type == RULE_SERIES and self.dvr is not None:
-            rule.dedup = dedup or self.dvr.dedup
-        if rule_type in (RULE_SERIES, RULE_ONCE):
+            rule.dedup = dedup or self.default_dedup(title)
+        if rule_type == RULE_SERIES or (rule_type == RULE_ONCE and item is not None):
             await self._async_create_timer(rule, item)
         self.rules[rule.id] = rule
         self._save_rules()
@@ -1003,18 +1056,94 @@ class TvPlannerHub:
             entry["key"] = by_uuid.get(entry.get("channel") or "")
             entry["rule"] = _rule_from_comment(entry.get("comment", ""), dvr.tag)
         signature = [
-            (e["uuid"], e["status"], e["start"], e["stop"], e["key"]) for e in entries
+            (e["uuid"], e["status"], e["start"], e["stop"], e["key"], e["enabled"])
+            for e in entries
         ]
-        if signature != self._dvr_signature:
+        tuners_changed = False
+        if time.time() - self._tuner_check >= TUNER_CHECK_SECONDS:
+            self._tuner_check = time.time()
+            tuners_changed = await self._async_check_tuners(dvr)
+        if signature != self._dvr_signature or tuners_changed:
+            if signature != self._dvr_signature:
+                self._library_time = 0
             self._dvr_signature = signature
             self.dvr_entries = entries
-            self._library_time = 0
+            self._update_conflicts()
             self._notify("dvr")
         await self._async_retry_rules(dvr)
         await self._async_migrate_dedup(dvr)
         if time.time() - self._profile_check >= PROFILE_CHECK_SECONDS:
             self._profile_check = time.time()
             await self._async_check_profile(dvr)
+
+    # ---------------------------------------------------------- conflicts
+
+    @property
+    def tuners(self) -> int | None:
+        """Tuners of the recorder: set in the options or read from Tvheadend."""
+        manual = int(self.options.get(OPT_TUNERS) or 0)
+        if manual > 0:
+            return manual
+        return self.tuner_info.tuners if self.tuner_info else None
+
+    async def _async_check_tuners(self, dvr: TvheadendSource) -> bool:
+        """Read tuners and transponders; True if they changed."""
+        try:
+            info = await dvr.async_tuner_info()
+        except SourceError as err:
+            _LOGGER.debug("Cannot read the tuners: %s", err)
+            self._tuner_check -= TUNER_CHECK_SECONDS - 600
+            return False
+        if info == self.tuner_info:
+            return False
+        self.tuner_info = info
+        return True
+
+    def transponder_of(self, entry: dict[str, Any]) -> str:
+        """Transponder a recording needs; unknown ones count on their own."""
+        channel = entry.get("channel") or ""
+        info = self.tuner_info
+        if info is not None and channel in info.channel_mux:
+            return info.channel_mux[channel]
+        return f"channel:{channel}" if channel else f"entry:{entry.get('uuid')}"
+
+    @callback
+    def _update_conflicts(self) -> None:
+        tuners = self.tuners
+        if tuners is None:
+            self.conflicts = []
+            return
+        entries = [e for e in self.dvr_entries if e.get("enabled", True)]
+        self.conflicts = find_conflicts(entries, tuners, self.transponder_of)
+        keys = {c.key for c in self.conflicts}
+        if self._conflict_keys is not None and self.conflict_callback is not None:
+            for conflict in self.conflicts:
+                if conflict.key not in self._conflict_keys:
+                    self.conflict_callback(self.conflict_info(conflict))
+        self._conflict_keys = keys
+
+    def conflict_info(self, conflict: Conflict) -> dict[str, Any]:
+        """Readable description of a conflict (entity attributes, events)."""
+        entries = {e["uuid"]: e for e in self.dvr_entries}
+        titles: list[str] = []
+        channels: list[str] = []
+        for uuid in conflict.uuids:
+            entry = entries.get(uuid)
+            if entry is None:
+                continue
+            titles.append(entry["title"])
+            channel = self.channel(entry["key"] or "") if entry.get("key") else None
+            channels.append(
+                channel.name if channel else entry.get("channel_name") or ""
+            )
+        return {
+            "start": dt_util.utc_from_timestamp(conflict.start).isoformat(),
+            "end": dt_util.utc_from_timestamp(conflict.stop).isoformat(),
+            "titles": titles,
+            "channels": channels,
+            "transponders": conflict.transponders,
+            "tuners": self.tuners,
+        }
 
     async def _async_migrate_dedup(self, dvr: TvheadendSource) -> None:
         """Give series rules made before duplicate handling existed the default."""
@@ -1024,12 +1153,13 @@ class TvPlannerHub:
                 continue
             if rule.dvr_source not in (None, dvr.id):
                 continue
+            dedup = self.default_dedup(rule.title)
             try:
-                await dvr.async_set_autorec_dedup(rule.dvr_uuid, dvr.dedup)
+                await dvr.async_set_autorec_dedup(rule.dvr_uuid, dedup)
             except SourceError as err:
                 _LOGGER.debug("Cannot update series rule %s: %s", rule.title, err)
                 return
-            rule.dedup = dvr.dedup
+            rule.dedup = dedup
             changed = True
         if changed:
             self._save_rules()
@@ -1065,24 +1195,53 @@ class TvPlannerHub:
         )
 
     async def _async_retry_rules(self, dvr: TvheadendSource) -> None:
-        """Create timers that failed earlier (e.g. Tvheadend was offline)."""
+        """Create timers that failed earlier (e.g. Tvheadend was offline).
+
+        Single recordings that wait for their programme look for it again
+        whenever the guide changed.
+        """
+        search = self._waiting_checked != self._guide_version
+        self._waiting_checked = self._guide_version
         changed = False
         for rule in list(self.rules.values()):
             if rule.type not in (RULE_SERIES, RULE_ONCE) or rule.dvr_uuid:
+                continue
+            if rule.is_waiting:
+                if search:
+                    changed |= await self._async_schedule_waiting(rule)
                 continue
             item = None
             if rule.type == RULE_ONCE and rule.channel and rule.start:
                 item = self.programme(rule.channel, rule.start)
                 if item is None:
                     continue
+            error = rule.error
             try:
                 await self._async_create_timer(rule, item)
             except HomeAssistantError as err:
                 rule.error = str(err)
-            changed = True
+            changed |= rule.dvr_uuid is not None or rule.error != error
         if changed:
             self._save_rules()
             self._notify("rules")
+
+    async def _async_schedule_waiting(self, rule: Rule) -> bool:
+        """Record the next airing of a waiting single recording, if any."""
+        found = self.next_airing(rule.title, rule.channel)
+        if found is None:
+            return False
+        key, item = found
+        channel = rule.channel
+        rule.channel, rule.start, rule.stop = key, item.start, item.stop
+        try:
+            await self._async_create_timer(rule, item)
+        except HomeAssistantError as err:
+            # Stay waiting; the next guide update tries again.
+            rule.channel, rule.start, rule.stop = channel, None, None
+            rule.error = str(err)
+            return True
+        _LOGGER.debug("Scheduled waiting recording %s", rule.id)
+        return True
 
     # ------------------------------------------------------------ events
 

@@ -111,11 +111,7 @@
           "description": "Recordings created from the cards are marked with this tag in their comment, so they can be found again.",
           "data": {
             "dvr_profile": "Recording profile",
-            "dedup": "Repeats in series recordings",
             "comment_tag": "Tag"
-          },
-          "data_description": {
-            "dedup": "How series recordings recognise a repeat they already have. Applies to new series; each series can be changed in the programme details."
           }
         }
       },
@@ -216,12 +212,18 @@
       },
       "recordings": {
         "title": "Recordings",
-        "description": "Choose the media server (DLNA) or media folder that holds your finished recordings. The recordings card lists its videos, describes them with the recording log of Tvheadend and plays them on DLNA players. Add a DLNA server under Settings → Devices & services → DLNA Digital Media Server first. Leave empty to turn the library off.",
+        "description": "Choose the media server (DLNA) or media folder that holds your finished recordings. The recordings card lists its videos, describes them with the recording log of Tvheadend and plays them on DLNA players. Add a DLNA server under Settings → Devices & services → DLNA Digital Media Server first. Leave empty to turn the library off.\n\nThe repeat settings are the defaults for new series recordings on Tvheadend; each series can be changed in the programme details.",
         "data": {
-          "library": "Media server"
+          "library": "Media server",
+          "dedup": "Repeats in series recordings",
+          "dedup_pattern": "Repeats in wildcard series (e.g. Tatort*)",
+          "tuners": "Tuners"
         },
         "data_description": {
-          "library": "A DLNA server, or a media source address such as media-source://media_source/local/Recordings."
+          "library": "A DLNA server, or a media source address such as media-source://media_source/local/Recordings.",
+          "dedup": "How a series recording recognises a repeat it already has.",
+          "dedup_pattern": "Films under one name often share the subtitle (\"TV film, Germany 2024\"), so the description tells them apart best.",
+          "tuners": "How many tuners can record at the same time, for the conflict warning. 0 reads them from Tvheadend (needs an admin account there). Recordings of channels on the same transponder share one tuner."
         }
       },
       "general": {
@@ -245,6 +247,9 @@
     "binary_sensor": {
       "recording": {
         "name": "Recording"
+      },
+      "recording_conflict": {
+        "name": "Recording conflict"
       }
     },
     "button": {
@@ -268,6 +273,16 @@
             "state": {
               "reminder": "Reminder",
               "favorite_starting": "Favorite starting"
+            }
+          }
+        }
+      },
+      "recording_conflict": {
+        "name": "Recording conflict",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "conflict": "Conflict"
             }
           }
         }
@@ -330,7 +345,8 @@
     "dedup": {
       "options": {
         "subtitle": "Same episode title (recommended)",
-        "description": "Same description (shows, documentaries)",
+        "description": "Same description (films, shows, documentaries)",
+        "title": "Same title",
         "episode": "Same season and episode number",
         "off": "Record every airing"
       }
@@ -359,11 +375,11 @@
         },
         "start": {
           "name": "Start",
-          "description": "Start of the programme (single recordings and reminders)."
+          "description": "Start of the programme (reminders, single recordings). A single recording without a start records the next airing of the title and waits until it appears in the guide."
         },
         "dedup": {
           "name": "Repeats",
-          "description": "Series recordings only: how a repeat is recognised. Default: the setting of the Tvheadend source."
+          "description": "Series recordings only: how a repeat is recognised. Default: the setting under Recordings in the integration options (wildcard titles: description)."
         }
       }
     },

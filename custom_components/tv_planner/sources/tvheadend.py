@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass, field
 import json
 import logging
 import time
@@ -33,6 +34,36 @@ from . import EpgSource, SourceError
 from .dvbsi import genre_names
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class TunerInfo:
+    """What the recorder can receive at the same time."""
+
+    tuners: int | None = None
+    # Tvheadend channel uuid -> transponder (mux) that carries it.
+    channel_mux: dict[str, str] = field(default_factory=dict)
+
+
+def count_tuners(entries: list[dict[str, Any]]) -> int:
+    """Enabled tuners with a network (from idnode/load of mpegts_input)."""
+    count = 0
+    for entry in entries:
+        # The IPTV input is no tuner; it has no fixed limit.
+        if "iptv" in str(entry.get("class") or "").lower():
+            continue
+        params = {
+            p.get("id"): p.get("value")
+            for p in entry.get("params") or []
+            if isinstance(p, dict)
+        }
+        if not params.get("enabled"):
+            continue
+        if "networks" in params and not params["networks"]:
+            continue
+        count += 1
+    return count
+
 
 TIMEOUT = aiohttp.ClientTimeout(total=60, sock_connect=15)
 PAGE = 2000
@@ -361,10 +392,49 @@ class TvheadendSource(EpgSource):
         """Stop a running recording (the part recorded so far is kept)."""
         await self._request("api/dvr/entry/stop", data={"uuid": json.dumps([uuid])})
 
+    async def async_tuner_info(self) -> TunerInfo:
+        """Count the tuners and find the transponder of each channel.
+
+        Both need an admin account on Tvheadend; without one the info stays
+        empty and every channel counts as its own transponder.
+        """
+        info = TunerInfo()
+        try:
+            inputs = await self._request(
+                "api/idnode/load", {"class": "mpegts_input", "enum": 0}
+            )
+            services = await self._request(
+                "api/mpegts/service/grid", {"limit": 100000, "hidemode": "none"}
+            )
+        except SourceAuthError:
+            return info
+        info.tuners = count_tuners(inputs.get("entries") or []) or None
+        mux_of: dict[str, str] = {}
+        for service in services.get("entries") or []:
+            mux = service.get("multiplex_uuid") or (
+                f"{service.get('network')}/{service['multiplex']}"
+                if service.get("multiplex")
+                else None
+            )
+            if service.get("uuid") and mux:
+                mux_of[service["uuid"]] = str(mux)
+        if not mux_of:
+            return info
+        channels = await self._request("api/channel/grid", {"limit": 10000})
+        for channel in channels.get("entries") or []:
+            refs = channel.get("services") or []
+            if isinstance(refs, str):
+                refs = [refs]
+            muxes = [mux_of[ref] for ref in refs if ref in mux_of]
+            if channel.get("uuid") and muxes:
+                info.channel_mux[channel["uuid"]] = muxes[0]
+        return info
+
     async def async_upcoming(self) -> list[dict[str, Any]]:
-        """Return scheduled and running recordings."""
+        """Return scheduled and running recordings (without skipped repeats)."""
         result = await self._request(
-            "api/dvr/entry/grid_upcoming", {"limit": 2000, "sort": "start"}
+            "api/dvr/entry/grid_upcoming",
+            {"limit": 2000, "sort": "start", "duplicates": 0},
         )
         out = []
         for entry in result.get("entries", []):
@@ -387,6 +457,7 @@ class TvheadendSource(EpgSource):
                     if status.startswith("recording")
                     else "scheduled",
                     "autorec": entry.get("autorec") or None,
+                    "enabled": entry.get("enabled", True) is not False,
                     "comment": entry.get("comment") or "",
                     "event_id": entry.get("broadcast") or None,
                 }

@@ -111,11 +111,7 @@
           "description": "Aufnahmen, die über die Karten angelegt werden, bekommen diese Kennung im Kommentar, damit sie wiedergefunden werden.",
           "data": {
             "dvr_profile": "Aufnahmeprofil",
-            "dedup": "Wiederholungen bei Serienaufnahmen",
             "comment_tag": "Kennung"
-          },
-          "data_description": {
-            "dedup": "Woran Serienaufnahmen eine Wiederholung erkennen, die schon aufgenommen ist. Gilt für neue Serien; jede Serie lässt sich in den Sendungsdetails umstellen."
           }
         }
       },
@@ -216,12 +212,18 @@
       },
       "recordings": {
         "title": "Aufnahmen",
-        "description": "Wähle den Medienserver (DLNA) oder Medienordner mit deinen fertigen Aufnahmen. Die Aufnahmen-Karte zeigt seine Videos, ergänzt sie um die Angaben aus dem Aufnahmeprotokoll von Tvheadend und spielt sie auf DLNA-Geräten ab. Einen DLNA-Server fügst du vorher unter Einstellungen → Geräte & Dienste → DLNA Digital Media Server hinzu. Leer lassen schaltet die Bibliothek ab.",
+        "description": "Wähle den Medienserver (DLNA) oder Medienordner mit deinen fertigen Aufnahmen. Die Aufnahmen-Karte zeigt seine Videos, ergänzt sie um die Angaben aus dem Aufnahmeprotokoll von Tvheadend und spielt sie auf DLNA-Geräten ab. Einen DLNA-Server fügst du vorher unter Einstellungen → Geräte & Dienste → DLNA Digital Media Server hinzu. Leer lassen schaltet die Bibliothek ab.\n\nDie Wiederholungs-Einstellungen gelten als Standard für neue Serienaufnahmen in Tvheadend; jede Serie lässt sich in den Sendungsdetails umstellen.",
         "data": {
-          "library": "Medienserver"
+          "library": "Medienserver",
+          "dedup": "Wiederholungen bei Serienaufnahmen",
+          "dedup_pattern": "Wiederholungen bei Platzhalter-Serien (z. B. Tatort*)",
+          "tuners": "Tuner"
         },
         "data_description": {
-          "library": "Ein DLNA-Server oder eine Medienquelle wie media-source://media_source/local/Aufnahmen."
+          "library": "Ein DLNA-Server oder eine Medienquelle wie media-source://media_source/local/Aufnahmen.",
+          "dedup": "Woran eine Serienaufnahme eine Wiederholung erkennt, die schon aufgenommen ist.",
+          "dedup_pattern": "Filme unter einem Namen haben oft denselben Untertitel („Fernsehfilm Deutschland 2024“), daher unterscheidet die Beschreibung sie am besten.",
+          "tuners": "Wie viele Tuner gleichzeitig aufnehmen können, für die Konfliktwarnung. 0 liest sie aus Tvheadend (braucht dort ein Admin-Konto). Sender auf demselben Transponder teilen sich einen Tuner."
         }
       },
       "general": {
@@ -245,6 +247,9 @@
     "binary_sensor": {
       "recording": {
         "name": "Aufnahme läuft"
+      },
+      "recording_conflict": {
+        "name": "Aufnahmekonflikt"
       }
     },
     "button": {
@@ -268,6 +273,16 @@
             "state": {
               "reminder": "Erinnerung",
               "favorite_starting": "Favorit beginnt"
+            }
+          }
+        }
+      },
+      "recording_conflict": {
+        "name": "Aufnahmekonflikt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "conflict": "Konflikt"
             }
           }
         }
@@ -330,7 +345,8 @@
     "dedup": {
       "options": {
         "subtitle": "Gleicher Episodentitel (empfohlen)",
-        "description": "Gleiche Beschreibung (Shows, Dokus)",
+        "description": "Gleiche Beschreibung (Filme, Shows, Dokus)",
+        "title": "Gleicher Titel",
         "episode": "Gleiche Staffel und Folge",
         "off": "Jede Ausstrahlung aufnehmen"
       }
@@ -359,11 +375,11 @@
         },
         "start": {
           "name": "Beginn",
-          "description": "Beginn der Sendung (Einzelaufnahmen und Erinnerungen)."
+          "description": "Beginn der Sendung (Erinnerungen, Einzelaufnahmen). Eine Einzelaufnahme ohne Beginn nimmt die nächste Ausstrahlung des Titels auf und wartet, bis sie im Programm steht."
         },
         "dedup": {
           "name": "Wiederholungen",
-          "description": "Nur für Serienaufnahmen: woran eine Wiederholung erkannt wird. Standard: Einstellung der Tvheadend-Quelle."
+          "description": "Nur Serienaufnahmen: woran eine Wiederholung erkannt wird. Standard: die Einstellung unter Aufnahmen in den Optionen der Integration (Platzhalter-Titel: Beschreibung)."
         }
       }
     },

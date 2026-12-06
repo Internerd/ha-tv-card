@@ -3,6 +3,7 @@
  * a dashboard share requests and one change subscription.
  */
 import type {
+  AddedRule,
   Connection,
   HomeAssistant,
   Info,
@@ -139,6 +140,11 @@ export class TvPlannerStore {
     const msg: Record<string, unknown> = { type: "tv_planner/rule/add", rule_type: "series", title, channel };
     if (dedup) msg.dedup = dedup;
     await this.hass.callWS(msg);
+  }
+
+  /** A single recording by title: the next airing, or it waits for one. */
+  addOnce(title: string, channel: string | null): Promise<AddedRule> {
+    return this.hass.callWS<AddedRule>({ type: "tv_planner/rule/add", rule_type: "once", title, channel });
   }
 
   previewRule(title: string, channel: string | null): Promise<RulePreview> {

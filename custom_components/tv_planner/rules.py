@@ -107,6 +107,11 @@ class Rule:
         """True for rules that match many airings."""
         return self.type in (RULE_FAVORITE, RULE_SERIES)
 
+    @property
+    def is_waiting(self) -> bool:
+        """A single recording whose programme is not in the guide yet."""
+        return self.type == RULE_ONCE and self.start is None
+
     def matches(self, channel: str, start: int, title: str) -> bool:
         """Return True if a programme matches this rule."""
         if self.channel and self.channel != channel:
@@ -124,7 +129,7 @@ class Rule:
 
     def expired(self, now: float) -> bool:
         """Single rules end after their programme."""
-        if self.is_pattern:
+        if self.is_pattern or self.is_waiting:
             return False
         end = self.stop or ((self.start or 0) + 4 * 3600)
         return end < now - 3600

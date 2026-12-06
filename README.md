@@ -212,13 +212,19 @@ What the card does:
 - **New**: recordings you have not marked as seen. Marks are stored in Home
   Assistant and shared by all users.
 - **Scheduled**: upcoming recordings and the series rules of Tvheadend. Rules
-  created with TV Planner can be changed or removed there.
-- **New series recording** (the **+** button): type a title, optionally pick
-  a channel and how repeats are detected. `*` stands for any text:
-  `Tatort*` records everything whose title starts with "Tatort" and becomes
-  the Tvheadend series rule "Tatort"; `*Tatort*` matches titles containing it.
-  While you type, the card shows which programmes in the guide match. A
-  title with `*` needs at least three letters besides the wildcard.
+  created with TV Planner can be changed or removed there. Recordings that
+  need more tuners than there are get a warning (see [Recording
+  conflicts](#recording-conflicts)).
+- **New recording** (the **+** button), as a series or once:
+  - **Series**: type a title, optionally pick a channel and how repeats are
+    detected. `*` stands for any text: `Tatort*` records everything whose
+    title starts with "Tatort" and becomes the Tvheadend series rule
+    "Tatort"; `*Tatort*` matches titles containing it. While you type, the
+    card shows which programmes in the guide match. A title with `*` needs
+    at least three letters besides the wildcard.
+  - **Once**: records the next airing of a title, for example a film. If it
+    is not in the guide yet, the entry waits under **Waiting for the guide**
+    and is searched again whenever the guide updates.
 - **Failed**: recordings of the last 14 days that Tvheadend could not record.
 - A running recording is shown at the top and can be stopped.
 - **Play** sends the file to a DLNA player (`media_player.play_media`).
@@ -235,7 +241,7 @@ episodes it has recorded.
 | --- | --- |
 | Favorite | Marks every programme with this title (on one channel or all). |
 | Series recording | Records every programme with this title. Needs a Tvheadend source with recordings. |
-| Recording | Records this one programme. Needs a Tvheadend source with recordings. |
+| Recording | Records one programme. Needs a Tvheadend source with recordings. Given only a title, it records the next airing, or waits until the title appears in the guide. |
 | Reminder | Fires an event shortly before this programme starts. |
 
 Titles may use `*` as a wildcard. Recordings that already exist in Tvheadend
@@ -243,19 +249,24 @@ are shown in the cards too, also those not created through Home Assistant.
 
 ### Repeats in series recordings
 
-Tvheadend can skip episodes it has already recorded. The Tvheadend source sets
-how it recognizes a repeat (**Repeats in series recordings** in the recording step):
+Tvheadend can skip episodes it has already recorded. *TV Planner →
+Configure → Recordings* sets how a new series recognizes a repeat, with one
+default for plain titles and one for titles with `*`:
 
 | Setting | A broadcast is recorded when |
 | --- | --- |
 | Same episode title (default) | its episode title is new. Works with most guides. |
-| Same description | its description is new. For shows and documentaries without episode titles. |
+| Same description (default for `*` titles) | its description is new. For films, shows and documentaries. |
+| Same title | its title is new. |
 | Same season and episode number | its season/episode number is new. Only if your guide sends them. |
 | Record every airing | always. |
 
-The setting applies to new series recordings. Each series can be changed in
-the programme details ("Detect repeats"); series created by an earlier
-version get the source setting once.
+Titles with `*` such as `Tatort*` usually collect films whose episode title is
+only something like "TV film, Germany 2024"; comparing it would skip every
+other film of that year, so these compare the description. Each series can
+be changed in the programme details ("Detect repeats") and in the recordings
+card. Setups from before 0.3.0 that set the default in the Tvheadend source
+keep it until it is changed in the options.
 
 Tvheadend only knows what it recorded while it keeps the entries in its
 recording log. With the default profile setting the log entry disappears as
@@ -265,6 +276,23 @@ Planner shows a repair notice in that case. To fix it, open Tvheadend,
 *Expert*) and set **Recording info retention period** to *Forever*. Moving or
 renaming files outside Tvheadend does not affect the log.
 
+### Recording conflicts
+
+A tuner receives one transponder at a time, with all its channels: RTL, VOX
+and n-tv on the same transponder need one tuner together, two channels on
+different transponders need two. TV Planner reads from Tvheadend how many
+tuners there are and which transponder carries each channel, and checks the
+planned recordings (with their padding) against it.
+
+When more transponders are needed at the same time than there are tuners,
+the binary sensor *Recording conflict* turns on, the event *Recording
+conflict* fires once for every new conflict and the recordings card shows a
+warning.
+
+Reading tuners and transponders needs an admin account on Tvheadend. Without
+one, set the number of tuners under *TV Planner → Configure → Recordings*;
+every channel then counts as its own transponder.
+
 ## Entities
 
 | Entity | Description |
@@ -273,9 +301,11 @@ renaming files outside Tvheadend does not affect the log.
 | Sensor *Next recording* | Start of the next planned recording. |
 | Sensor *Last update* (per source) | When the source was last loaded successfully. |
 | Binary sensor *Recording* | On while a recording is running (only with Tvheadend recordings). |
+| Binary sensor *Recording conflict* | On while planned recordings need more tuners than there are. The attribute `conflicts` lists them. |
 | Calendar *Recordings* / *Favorites* | Upcoming recordings and favorite programmes. |
 | To-do *Favorites* / *Series recordings* | The favorite and series titles. Adding an item adds a rule; completing or deleting it removes the rule. |
 | Event *Programme* | Fires `reminder` and `favorite_starting`. |
+| Event *Recording conflict* | Fires `conflict` once for every new conflict, with `start`, `end`, `titles`, `channels`, `transponders` and `tuners`. |
 | Switch *EPG scan* (per SAT>IP source) | Pauses the satellite scan. |
 | Button *Refresh* (per source) | Loads the source again now. |
 
@@ -304,12 +334,30 @@ actions:
 The event carries `title`, `subtitle`, `channel`, `channel_key`,
 `channel_number`, `start`, `stop` (Unix time), `programme_id` and `rule_id`.
 
+A push message for recording conflicts:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.tv_planner_recording_conflict
+    not_from: unavailable
+actions:
+  - action: notify.notify
+    data:
+      title: Recording conflict
+      message: >-
+        {{ trigger.to_state.attributes.titles | join(', ') }} need
+        {{ trigger.to_state.attributes.transponders }} tuners at
+        {{ as_timestamp(trigger.to_state.attributes.start) | timestamp_custom('%a %H:%M') }},
+        there are {{ trigger.to_state.attributes.tuners }}.
+```
+
 ## Actions
 
 | Action | Description |
 | --- | --- |
 | `tv_planner.refresh` | Load all sources again. |
-| `tv_planner.add_rule` | Add a favorite, series recording, recording or reminder (`type`, `title`, `channel`, `start`; for series also `dedup`: `subtitle`, `description`, `episode` or `off`). Returns the `rule_id`. |
+| `tv_planner.add_rule` | Add a favorite, series recording, recording or reminder (`type`, `title`, `channel`, `start`; for series also `dedup`: `subtitle`, `description`, `title`, `episode` or `off`). A recording without `start` records the next airing of the title or waits for it. Returns the `rule_id`. |
 | `tv_planner.remove_rule` | Remove a rule by `rule_id`, or by `type` and `title`. |
 | `tv_planner.get_programmes` | Returns programmes, filtered by `channels`, `start`, `end` and `query`. |
 
@@ -318,8 +366,9 @@ The event carries `title`, `subtitle`, `channel`, `channel_key`,
 *Settings → Devices & services → TV Planner → ⋮ → Download diagnostics*
 contains the source states, rule counts and, for Tvheadend, the server
 version, the recording profile's log retention and how each series
-recording detects repeats, and for the recordings library how many files
-were found and how many the recording log describes. It contains no
+recording detects repeats, how many tuners and transponders the conflict
+check knows, and for the recordings library how many files were found and
+how many the recording log describes. It contains no
 addresses, passwords, source or profile names, titles or channel lists.
 
 ## Development

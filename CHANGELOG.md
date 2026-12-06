@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0
+
+- **Recording conflicts**: TV Planner reads the tuners of Tvheadend and the
+  transponder of each channel. Recordings on the same transponder share a
+  tuner; when more transponders are needed at once than there are tuners,
+  the new binary sensor *Recording conflict* turns on, the new event
+  *Recording conflict* fires and the recordings card warns. Without admin
+  rights on Tvheadend the number of tuners can be set in the options.
+- **Single recordings by title**: a recording with only a title records the
+  next airing. If the title is not in the guide yet, it waits and is searched
+  again whenever the guide updates. The recordings card can add these
+  ("Once") and lists the waiting ones.
+- **Repeats**: new option "Same title". Titles with `*` (such as `Tatort*`)
+  compare the description by default, since films often share an episode
+  title like "TV film, Germany 2024". Both defaults moved from the Tvheadend
+  source to *Configure → Recordings*.
+- The scheduled recordings leave out repeats that Tvheadend will skip.
+
 ## 0.2.1
 
 - Recordings card: create series recordings with the **+** button. Titles

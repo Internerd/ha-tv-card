@@ -66,6 +66,7 @@ from .const import (
     DEDUP_MODES,
     DEFAULT_DAYS_AHEAD,
     DEFAULT_DEDUP,
+    DEFAULT_DEDUP_PATTERN,
     DEFAULT_DWELL,
     DEFAULT_PLACEHOLDERS,
     DEFAULT_REFRESH_HOURS_SATIP,
@@ -80,9 +81,12 @@ from .const import (
     OPT_CHANNEL_SORT,
     OPT_CHANNELS,
     OPT_DAYS_AHEAD,
+    OPT_DEDUP,
+    OPT_DEDUP_PATTERN,
     OPT_LIBRARY,
     OPT_REMINDER_LEAD,
     OPT_RULES_ADMIN_ONLY,
+    OPT_TUNERS,
     SORT_NAME,
     SORT_NUMBER,
     SORT_SELECTION,
@@ -124,6 +128,13 @@ def _number(
 
 PRIORITY = _number(1, 100)
 HOURS = _number(0.25, 168, 0.25, "h")
+DEDUP = SelectSelector(
+    SelectSelectorConfig(
+        options=list(DEDUP_MODES),
+        translation_key="dedup",
+        mode=SelectSelectorMode.DROPDOWN,
+    )
+)
 HOUR_OF_DAY = _number(0, 23, 1, "h")
 
 
@@ -402,15 +413,6 @@ class TvheadendSubentryFlow(_SourceFlow):
                     )
                 ),
                 vol.Required(
-                    CONF_DEDUP, default=self._data.get(CONF_DEDUP, DEFAULT_DEDUP)
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(DEDUP_MODES),
-                        translation_key="dedup",
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-                vol.Required(
                     CONF_TAG, default=self._data.get(CONF_TAG, DEFAULT_TAG)
                 ): TEXT,
             }
@@ -679,7 +681,12 @@ class TvPlannerOptionsFlow(OptionsFlow):
             if library and not library.startswith("media-source://"):
                 errors[OPT_LIBRARY] = "invalid_library"
             else:
-                data = {**options}
+                data = {
+                    **options,
+                    OPT_DEDUP: user_input[OPT_DEDUP],
+                    OPT_DEDUP_PATTERN: user_input[OPT_DEDUP_PATTERN],
+                    OPT_TUNERS: int(user_input.get(OPT_TUNERS) or 0),
+                }
                 if library:
                     data[OPT_LIBRARY] = library
                 else:
@@ -707,11 +714,29 @@ class TvPlannerOptionsFlow(OptionsFlow):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Required(
+                    OPT_DEDUP, default=options.get(OPT_DEDUP, self._source_dedup())
+                ): DEDUP,
+                vol.Required(
+                    OPT_DEDUP_PATTERN,
+                    default=options.get(OPT_DEDUP_PATTERN, DEFAULT_DEDUP_PATTERN),
+                ): DEDUP,
+                vol.Required(OPT_TUNERS, default=options.get(OPT_TUNERS, 0)): _number(
+                    0, 16, 1
+                ),
             }
         )
         return self.async_show_form(
             step_id="recordings", data_schema=schema, errors=errors
         )
+
+    def _source_dedup(self) -> str:
+        """Default of setups that kept it on the Tvheadend source."""
+        for subentry in self.config_entry.subentries.values():
+            value = subentry.data.get(CONF_DEDUP)
+            if subentry.subentry_type == SOURCE_TVHEADEND and value in DEDUP_MODES:
+                return str(value)
+        return DEFAULT_DEDUP
 
     async def async_step_general(
         self, user_input: dict[str, Any] | None = None

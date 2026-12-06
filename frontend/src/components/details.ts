@@ -187,7 +187,7 @@ export const dialogStyles = css`
   }
 `;
 
-const DEDUP_MODES: Dedup[] = ["subtitle", "description", "episode", "off"];
+const DEDUP_MODES: Dedup[] = ["subtitle", "description", "title", "episode", "off"];
 
 export function switchChannel(hass: HomeAssistant, mediaPlayer: string, channel: Channel): void {
   if (!channel.number) return;
