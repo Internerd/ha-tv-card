@@ -3,6 +3,7 @@ import "./cards/next-card";
 import "./cards/epg-card";
 import "./cards/recordings-card";
 import "./components/details";
+import { CARD_VERSION } from "./version";
 
 declare global {
   interface Window {
@@ -38,4 +39,4 @@ window.customCards.push(
   },
 );
 
-console.info("%c TV PLANNER %c cards loaded", "background:#03a9f4;color:#fff;border-radius:3px;padding:1px 4px", "");
+console.info(`%c TV PLANNER %c cards ${CARD_VERSION} loaded`, "background:#03a9f4;color:#fff;border-radius:3px;padding:1px 4px", "");

@@ -398,6 +398,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
               </button>`,
             )}
           </div>`}
+      <div class="actions">
       ${library && !this.searching && rec?.items.length && hasFolders
         ? html`<button
             class="chip group"
@@ -420,6 +421,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
             ${icon(this.searching ? ICONS.close : ICONS.magnify, "icon")}
           </button>`
         : nothing}
+      </div>
     </div>`;
   }
 
@@ -964,20 +966,25 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
         width: 16px;
         height: 16px;
       }
+      /* Tabs and buttons wrap together rather than scroll: a row cut off at
+         the edge hides its last tabs, on phones the "Scheduled" one. */
       .toolbar {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 6px;
         padding: 2px 16px 8px;
         min-height: 34px;
       }
       .tabs {
-        flex: 1 1 auto;
-        min-width: 0;
+        display: contents;
+      }
+      .actions {
+        flex: none;
         display: flex;
+        align-items: center;
         gap: 6px;
-        overflow-x: auto;
-        scrollbar-width: none;
+        margin-left: auto;
       }
       .tabs .chip {
         flex: none;

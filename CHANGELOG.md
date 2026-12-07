@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+
+- Recordings card: on narrow screens the tabs wrap into a second line
+  instead of scrolling out of sight, so *Scheduled* and *Failed* stay
+  reachable on phones.
+- The cards notice when Home Assistant runs a newer TV Planner than the
+  page has loaded (apps keep the page open across updates) and offer to
+  reload it.
+
 ## 0.3.1
 
 - Diagnostics show whether Tvheadend answers the tuner and transponder

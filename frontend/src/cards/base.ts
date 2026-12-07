@@ -6,6 +6,7 @@ import { TvPlannerStore } from "../data";
 import { t } from "../i18n";
 import { nowEpoch } from "../time";
 import type { BaseCardConfig, Channel, HomeAssistant, Info, Programme, ProgrammeMap } from "../types";
+import { checkVersion } from "../version";
 
 /** Shared behaviour: data loading, clock, channel filtering, tap actions. */
 export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitElement {
@@ -86,6 +87,7 @@ export abstract class TvPlannerBaseCard<C extends BaseCardConfig> extends LitEle
       ]);
       this.info = info;
       this.data = data;
+      checkVersion(this, this.hass, info.version);
       this.error = undefined;
       this.loadedWindow = key;
     } catch (err: any) {
