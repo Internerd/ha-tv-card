@@ -51,7 +51,8 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
   @state() private newTitle = "";
   @state() private newChannel = "";
   @state() private newDedup = "";
-  @state() private preview?: RulePreview;
+  // Not "preview": Home Assistant sets that property on every card.
+  @state() private rulePreview?: RulePreview;
   @state() private previewLoading = false;
   @state() private addError = "";
   @state() private added = "";
@@ -206,7 +207,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     this.newTitle = "";
     this.newChannel = "";
     this.newDedup = "";
-    this.preview = undefined;
+    this.rulePreview = undefined;
     this.previewLoading = false;
     this.addError = "";
   }
@@ -216,7 +217,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     window.clearTimeout(this.previewTimer);
     this.previewSeq++;
     if (!this.newTitle.replace(/\*/g, "").trim()) {
-      this.preview = undefined;
+      this.rulePreview = undefined;
       this.previewLoading = false;
       return;
     }
@@ -228,10 +229,10 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     const seq = ++this.previewSeq;
     try {
       const preview = await this.store().previewRule(this.newTitle.trim(), this.newChannel || null);
-      if (seq === this.previewSeq) this.preview = preview;
+      if (seq === this.previewSeq) this.rulePreview = preview;
     } catch (err: any) {
       if (seq === this.previewSeq) {
-        this.preview = undefined;
+        this.rulePreview = undefined;
         this.addError = err?.message || t(this.hass, "error");
       }
     } finally {
@@ -242,7 +243,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
   private async submitAdd(): Promise<void> {
     const title = this.newTitle.replace(/\s+/g, " ").trim();
     const hass = this.hass;
-    if (!hass || !title.replace(/\*/g, "").trim() || this.busy || this.preview?.too_short) return;
+    if (!hass || !title.replace(/\*/g, "").trim() || this.busy || this.rulePreview?.too_short) return;
     this.busy = "add";
     this.addError = "";
     try {
@@ -674,7 +675,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
     const hass = this.hass!;
     const info = patternInfo(this.newTitle);
     const hasText = !!this.newTitle.replace(/\*/g, "").trim();
-    const preview = this.preview;
+    const preview = this.rulePreview;
     const tooShort = !!preview?.too_short;
     const dedupLabel = t(hass, "dedup");
     const once = this.addMode === "once";
@@ -782,7 +783,7 @@ export class TvPlannerRecordingsCard extends TvPlannerBaseCard<RecordingsCardCon
 
   private renderPreview() {
     const hass = this.hass!;
-    const preview = this.preview;
+    const preview = this.rulePreview;
     if (!preview) {
       return this.previewLoading ? html`<div class="preview muted">${t(hass, "rec_preview_loading")}</div>` : nothing;
     }

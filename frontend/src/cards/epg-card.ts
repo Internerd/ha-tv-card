@@ -18,7 +18,8 @@ const SPAN_HOURS = 27;
 export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
   @state() private day = 0;
   @state() private focused?: { programme: Programme; channel: Channel };
-  @state() private preview?: ProgrammeDetail;
+  // Not "preview": Home Assistant sets that property on every card.
+  @state() private focusDetail?: ProgrammeDetail;
   @state() private searching = false;
   @state() private results?: Programme[];
   @query(".scroller") private scroller?: HTMLDivElement;
@@ -122,7 +123,7 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
   private setDay(day: number): void {
     this.day = day;
     this.focused = undefined;
-    this.preview = undefined;
+    this.focusDetail = undefined;
     this.maybeLoad();
   }
 
@@ -132,13 +133,13 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
     if (this.config.show_preview === false || !this.hass) return;
     window.clearTimeout(this.previewTimer);
     const cached = this.details.get(programme.id);
-    this.preview = cached;
+    this.focusDetail = cached;
     if (cached) return;
     this.previewTimer = window.setTimeout(async () => {
       try {
         const detail = await TvPlannerStore.get(this.hass!).detail(programme.id);
         this.details.set(programme.id, detail);
-        if (this.focused?.programme.id === programme.id) this.preview = detail;
+        if (this.focused?.programme.id === programme.id) this.focusDetail = detail;
       } catch {
         // Preview without description.
       }
@@ -249,7 +250,7 @@ export class TvPlannerEpgCard extends TvPlannerBaseCard<EpgCardConfig> {
     // The preview keeps one height so the grid below never jumps.
     if (!focused) return html`<div class="preview"></div>`;
     const hass = this.hass;
-    const p = this.preview?.id === focused.programme.id ? this.preview : focused.programme;
+    const p = this.focusDetail?.id === focused.programme.id ? this.focusDetail : focused.programme;
     const running = p.s <= this.now && p.e > this.now;
     const description = "d" in p ? (p as ProgrammeDetail).d : null;
     const sub = [p.ep, p.st].filter(Boolean).join(" · ");

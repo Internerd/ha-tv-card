@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+
+- Recordings card: the **+** button and the *Scheduled* tab did nothing in
+  Home Assistant. The card used a field named `preview`, which Home
+  Assistant sets on every card, so drawing the new-recording form failed.
+  The guide card had the same name for its programme details; both are
+  renamed.
+
 ## 0.3.2
 
 - Recordings card: on narrow screens the tabs wrap into a second line
