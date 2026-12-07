@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Diagnostics show whether Tvheadend answers the tuner and transponder
+  queries (counts only), so a missing admin right is easy to spot. The
+  number of tuners is kept even when only the transponders are refused.
+
 ## 0.3.0
 
 - **Recording conflicts**: TV Planner reads the tuners of Tvheadend and the

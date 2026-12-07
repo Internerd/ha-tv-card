@@ -43,6 +43,10 @@ class TunerInfo:
     tuners: int | None = None
     # Tvheadend channel uuid -> transponder (mux) that carries it.
     channel_mux: dict[str, str] = field(default_factory=dict)
+    # What Tvheadend answered, as counts for the diagnostics.
+    inputs: dict[str, int] = field(default_factory=dict)
+    services: int = 0
+    denied: bool = False
 
 
 def count_tuners(entries: list[dict[str, Any]]) -> int:
@@ -403,12 +407,22 @@ class TvheadendSource(EpgSource):
             inputs = await self._request(
                 "api/idnode/load", {"class": "mpegts_input", "enum": 0}
             )
+        except SourceAuthError:
+            info.denied = True
+            return info
+        entries = inputs.get("entries") or []
+        for entry in entries:
+            kind = str(entry.get("class") or "?")
+            info.inputs[kind] = info.inputs.get(kind, 0) + 1
+        info.tuners = count_tuners(entries) or None
+        try:
             services = await self._request(
                 "api/mpegts/service/grid", {"limit": 100000, "hidemode": "none"}
             )
         except SourceAuthError:
+            info.denied = True
             return info
-        info.tuners = count_tuners(inputs.get("entries") or []) or None
+        info.services = len(services.get("entries") or [])
         mux_of: dict[str, str] = {}
         for service in services.get("entries") or []:
             mux = service.get("multiplex_uuid") or (

@@ -1094,6 +1094,15 @@ class TvPlannerHub:
             _LOGGER.debug("Cannot read the tuners: %s", err)
             self._tuner_check -= TUNER_CHECK_SECONDS - 600
             return False
+        _LOGGER.debug(
+            "Tvheadend: %s tuners of %s inputs, %s services, %s channels on a "
+            "known transponder%s",
+            info.tuners,
+            sum(info.inputs.values()),
+            info.services,
+            len(info.channel_mux),
+            " (access denied, admin rights needed)" if info.denied else "",
+        )
         if info == self.tuner_info:
             return False
         self.tuner_info = info

@@ -723,6 +723,9 @@ async def test_recording_conflicts(
         "transponders": 3,
         "recordings_on_known_transponder": 5,
         "conflicts": 1,
+        "access_denied": False,
+        "inputs_by_class": {"linuxdvb_frontend_dvbs": 4, "iptv_input": 1},
+        "services": 4,
     }
 
 
@@ -741,6 +744,7 @@ async def test_conflicts_without_admin(
     tvh.register(aioclient_mock)
     entry = await setup_entry(hass, [tvh_subentry()])
     assert entry.runtime_data.tuners is None
+    assert entry.runtime_data.tuner_info.denied
     state = hass.states.get("binary_sensor.tv_planner_recording_conflict")
     assert state.state == "unavailable"
 

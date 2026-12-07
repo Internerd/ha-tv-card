@@ -92,6 +92,10 @@ def _conflicts(hub: TvPlannerHub) -> dict[str, Any]:
             if info is not None and e.get("channel") in info.channel_mux
         ),
         "conflicts": len(hub.conflicts),
+        # Tvheadend answers these only to admin accounts.
+        "access_denied": info.denied if info else None,
+        "inputs_by_class": dict(info.inputs) if info else None,
+        "services": info.services if info else None,
     }
 
 
