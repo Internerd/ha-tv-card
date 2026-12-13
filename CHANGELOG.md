@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4
+
+- Diagnostics count, per series rule, the recordings in the Tvheadend log
+  against the files the media server lists. Fewer files than log entries
+  point to recordings the media server does not show (moved, deleted or not
+  indexed yet). Counts and rule ids only.
+
 ## 0.3.3
 
 - Recordings card: the **+** button and the *Scheduled* tab did nothing in

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 import re
+import time
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -64,7 +65,7 @@ async def _library(hub: TvPlannerHub) -> dict[str, Any]:
     kind = uri.removeprefix("media-source://").split("/", 1)[0]
     library = await hub.async_library()
     items = library["items"]
-    return {
+    out: dict[str, Any] = {
         "source": kind,
         "error": _scrub(library.get("error")),
         "log_error": _scrub(library.get("log_error")),
@@ -73,6 +74,46 @@ async def _library(hub: TvPlannerHub) -> dict[str, Any]:
         "in_folders": sum(1 for item in items if item["folder"]),
         "series": len(library["series"]),
         "failed": len(library["failed"]),
+    }
+    if hub.dvr is not None:
+        out["recorded_by_series"] = await _recorded_by_series(hub.dvr, items)
+    return out
+
+
+async def _recorded_by_series(
+    dvr: TvheadendSource, items: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Per series rule: recordings in the Tvheadend log against media server files.
+
+    Fewer files than log entries means recordings that the media server does
+    not list (moved elsewhere, deleted or not indexed yet). Counts and rule ids
+    only, no titles.
+    """
+    try:
+        log = await dvr.async_recorded()
+    except SourceError as err:
+        return {"error": _scrub(str(err))}
+    now = time.time()
+    rules: dict[str, dict[str, Any]] = {}
+    for entry in log:
+        rule = rules.setdefault(
+            entry["autorec"] or "none",
+            {"log": 0, "failed": 0, "files": 0, "first_days_ago": None},
+        )
+        rule["failed" if entry["failed"] else "log"] += 1
+        if not entry["failed"]:
+            age = int((now - entry["start"]) // 86400)
+            if rule["first_days_ago"] is None or age > rule["first_days_ago"]:
+                rule["first_days_ago"] = age
+    for item in items:
+        if "stop" in item:
+            rules.setdefault(
+                item.get("series") or "none",
+                {"log": 0, "failed": 0, "files": 0, "first_days_ago": None},
+            )["files"] += 1
+    return {
+        "status": dict(Counter(e["status"] or "unknown" for e in log)),
+        "rules": rules,
     }
 
 

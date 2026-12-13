@@ -283,6 +283,13 @@ async def test_recordings_library(
     # Diagnostics count the files, without names or server addresses.
     with patch(BROWSE, side_effect=fake_browse):
         diag = await async_get_config_entry_diagnostics(hass, entry)
+    recorded = diag["library"].pop("recorded_by_series")
+    assert recorded["status"] == {"unknown": 2, "Time missed": 2}
+    tatort = recorded["rules"]["auto-1"]
+    assert (tatort["log"], tatort["failed"], tatort["files"]) == (2, 0, 2)
+    assert tatort["first_days_ago"] >= 0
+    # Log entries without a rule are counted together.
+    assert recorded["rules"]["none"]["failed"] == 2
     assert diag["library"] == {
         "source": "dlna_dms",
         "error": None,
