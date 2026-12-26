@@ -106,6 +106,7 @@ class TvheadendSource(EpgSource):
         """Initialize."""
         super().__init__(*args, **kwargs)
         self._digest: aiohttp.DigestAuthMiddleware | None = None
+        self._basic = False
 
     @property
     def base_url(self) -> str:
@@ -142,18 +143,22 @@ class TvheadendSource(EpgSource):
         kwargs: dict[str, Any] = {"params": params, "timeout": TIMEOUT}
         if data is not None:
             kwargs["data"] = data
-        if user and self._digest is not None:
-            kwargs["middlewares"] = (self._digest,)
-        elif user:
+        # The digest middleware sends no credentials before the server asks, so
+        # the password only goes out in clear text if the server wants Basic.
+        if user and self._basic:
             kwargs["auth"] = aiohttp.BasicAuth(user, password)
+        elif user:
+            if self._digest is None:
+                self._digest = aiohttp.DigestAuthMiddleware(user, password)
+            kwargs["middlewares"] = (self._digest,)
         method = "POST" if data is not None else "GET"
         url = f"{self.base_url}/{path}"
         try:
             async with session.request(method, url, **kwargs) as response:
-                if response.status == 401 and user and self._digest is None:
+                if response.status == 401 and user and not self._basic:
                     challenge = response.headers.get("WWW-Authenticate", "")
-                    if challenge.lower().startswith("digest"):
-                        self._digest = aiohttp.DigestAuthMiddleware(user, password)
+                    if challenge.lower().startswith("basic"):
+                        self._basic = True
                         return await self._request(path, params, data)
                 if response.status in (401, 403):
                     raise SourceAuthError("Access denied by Tvheadend")
@@ -388,8 +393,15 @@ class TvheadendSource(EpgSource):
             "removal": _int_or_none(profile.get("removal-days")),
         }
 
-    async def async_delete(self, uuid: str) -> None:
-        """Delete a timer or a series rule."""
+    async def async_cancel(self, uuid: str) -> None:
+        """Cancel a timer; never deletes a recorded file."""
+        await self._request("api/dvr/entry/cancel", data={"uuid": json.dumps([uuid])})
+
+    async def async_delete_autorec(self, uuid: str) -> None:
+        """Delete a series rule.
+
+        Not for recordings: Tvheadend would delete their files as well.
+        """
         await self._request("api/idnode/delete", data={"uuid": json.dumps([uuid])})
 
     async def async_stop(self, uuid: str) -> None:

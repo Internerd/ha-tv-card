@@ -837,14 +837,10 @@ class TvPlannerHub:
             source = self.sources.get(rule.dvr_source or "")
             if isinstance(source, TvheadendSource):
                 try:
-                    recording = any(
-                        e["uuid"] == rule.dvr_uuid and e["status"] == "recording"
-                        for e in self.dvr_entries
-                    )
-                    if recording:
-                        await source.async_stop(rule.dvr_uuid)
+                    if rule.type == RULE_SERIES:
+                        await source.async_delete_autorec(rule.dvr_uuid)
                     else:
-                        await source.async_delete(rule.dvr_uuid)
+                        await self._async_end_timer(source, rule.dvr_uuid)
                 except SourceError as err:
                     raise HomeAssistantError(f"Tvheadend: {err}") from err
         self.rules.pop(rule_id, None)
@@ -852,13 +848,22 @@ class TvPlannerHub:
         self._notify("rules")
         self._dvr_poll = 0
 
+    async def _async_end_timer(self, dvr: TvheadendSource, uuid: str) -> None:
+        """Stop a running recording or cancel a timer; files are kept."""
+        if any(
+            e["uuid"] == uuid and e["status"] == "recording" for e in self.dvr_entries
+        ):
+            await dvr.async_stop(uuid)
+        else:
+            await dvr.async_cancel(uuid)
+
     async def async_remove_timer(self, uuid: str) -> None:
         """Remove a Tvheadend timer that has no rule (e.g. made elsewhere)."""
         dvr = self.dvr
         if dvr is None:
             raise HomeAssistantError("No recorder configured")
         try:
-            await dvr.async_delete(uuid)
+            await self._async_end_timer(dvr, uuid)
         except SourceError as err:
             raise HomeAssistantError(f"Tvheadend: {err}") from err
         await self._async_poll_dvr(dvr)

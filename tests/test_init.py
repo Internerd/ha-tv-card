@@ -168,6 +168,7 @@ class FakeTvheadend:
             "api/idnode/delete",
             "api/idnode/save",
             "api/dvr/entry/stop",
+            "api/dvr/entry/cancel",
         ):
             mock.post(f"{TVH}/{path}", side_effect=self._post)
 
