@@ -86,6 +86,8 @@ def test_patterns() -> None:
     assert pattern_to_regex("Tatort*") == "^Tatort"
     assert pattern_to_regex("*Tatort*") == "Tatort"
     assert tvheadend_regex("C.S.I. *") == "^C\\.S\\.I\\. "
+    assert pattern_to_regex("Tatort**") == "^Tatort"
+    assert tvheadend_regex("a***b") == "^a.*b$"
     # Back from Tvheadend: anchors say where the title may continue.
     for pattern in ("Tatort", "Tatort*", "*Tatort*", "Dr. *Who", "C.S.I. *"):
         assert pattern_from_regex(tvheadend_regex(pattern)) == pattern.strip()

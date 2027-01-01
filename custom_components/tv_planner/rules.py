@@ -17,20 +17,26 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _clean_pattern(pattern: str) -> str:
+    """Normalize a pattern; ``**`` means the same as ``*``."""
+    return re.sub(r"\*{2,}", "*", _clean(pattern))
+
+
 def pattern_to_regex(pattern: str) -> str:
     """Translate a title pattern to a (case-insensitive) regex.
 
     ``*`` is the only wildcard: ``Tatort`` matches exactly, ``Tatort*``
     matches titles starting with it, ``*Tatort*`` anything containing it.
     """
-    pattern = _clean(pattern)
-    parts = [re.escape(p) for p in pattern.split("*")]
-    body = ".*".join(parts)
+    pattern = _clean_pattern(pattern)
     prefix = "" if pattern.startswith("*") else "^"
     suffix = "" if pattern.endswith("*") else "$"
-    # Strip the leading/trailing ".*" produced by outer wildcards.
-    body = body.removeprefix(".*").removesuffix(".*")
-    return f"{prefix}{body}{suffix}"
+    first, *rest = [re.escape(p) for p in pattern.strip("*").split("*")]
+    last = f".*{rest.pop()}" if rest and suffix else ""
+    # Atomic groups: the earliest hit of each part is enough, and without
+    # backtracking many wildcards cannot block the event loop.
+    middle = "".join(f"(?>.*?{p})" for p in rest)
+    return f"{prefix}{first}{middle}{last}{suffix}"
 
 
 _ERE_SPECIAL = re.compile(r"([.^$+?()\[\]{}|\\])")
@@ -38,7 +44,7 @@ _ERE_SPECIAL = re.compile(r"([.^$+?()\[\]{}|\\])")
 
 def tvheadend_regex(pattern: str) -> str:
     """Regex for Tvheadend autorec titles (extended regex, case-insensitive)."""
-    pattern = _clean(pattern)
+    pattern = _clean_pattern(pattern)
     body = ".*".join(_ERE_SPECIAL.sub(r"\\\1", p) for p in pattern.split("*"))
     body = body.removeprefix(".*").removesuffix(".*")
     prefix = "" if pattern.startswith("*") else "^"
