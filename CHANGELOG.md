@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.5
+
+With thanks to @Nexxudus for the report and fixes
+([#1](https://github.com/Internerd/ha-tv-card/issues/1),
+[#2](https://github.com/Internerd/ha-tv-card/pull/2)).
+
+- **Recorded files are kept** when a single recording or a timer is removed:
+  TV Planner cancels the timer, or stops it if it is running, instead of
+  deleting the entry (which deleted the file as well).
+- **Tvheadend login**: Digest first, so the password does not go over the
+  network. It is sent as Basic only over https, when Tvheadend asks for
+  Basic, or when an anonymous access entry means Tvheadend never asks. Over
+  plain HTTP a repair notice then says how to avoid it.
+- Title patterns with many `*` can no longer block Home Assistant; `**`
+  means the same as `*`.
+- **Reminders and favorite events fire once**, also when the options are
+  saved or Home Assistant restarts between the reminder and the programme.
+- Rules, "new" marks and fired events are written at once when the
+  integration reloads, so a change made just before saving the options is
+  no longer lost.
+- Diagnostics show how Tvheadend sees the login (account, anonymous or no
+  access control) and whether it has admin rights.
+
 ## 0.3.4
 
 - Diagnostics count, per series rule, the recordings in the Tvheadend log

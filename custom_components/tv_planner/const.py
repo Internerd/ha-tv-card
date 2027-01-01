@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "tv_planner"
 NAME: Final = "TV Planner"
-VERSION: Final = "0.3.4"
+VERSION: Final = "0.3.5"
 
 # Frontend
 FRONTEND_URL_BASE: Final = "/tv_planner_static"
@@ -129,6 +129,7 @@ STORAGE_VERSION: Final = 1
 STORAGE_KEY_RULES: Final = f"{DOMAIN}.rules"
 STORAGE_KEY_CACHE: Final = f"{DOMAIN}.cache"
 STORAGE_KEY_LIBRARY: Final = f"{DOMAIN}.library"
+STORAGE_KEY_EVENTS: Final = f"{DOMAIN}.events"
 
 # Recordings library: how long a scan of the media server is reused.
 LIBRARY_TTL: Final = 120

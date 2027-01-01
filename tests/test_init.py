@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -442,6 +443,138 @@ async def test_tvheadend_recorder(
     assert rule_id not in hub.rules
 
 
+async def test_removing_recordings_keeps_files(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    """Timers are cancelled or stopped, never deleted with their file."""
+    now = int(time.time())
+    hour = now - now % 3600
+    tvh = FakeTvheadend(now)
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    client = await hass_ws_client(hass)
+
+    async def add_once(start: int) -> str:
+        await client.send_json_auto_id(
+            {
+                "type": "tv_planner/rule/add",
+                "rule_type": "once",
+                "programme_id": f"daserste:{start}",
+            }
+        )
+        msg = await client.receive_json()
+        assert msg["success"], msg
+        return msg["result"]["id"]
+
+    def timer(uuid: str, status: str) -> dict[str, Any]:
+        return {
+            "uuid": uuid,
+            "channel": "uuid-ard",
+            "channelname": "Das Erste HD",
+            "start": hour + 3600,
+            "stop": hour + 7200,
+            "disp_title": "Tatort",
+            "sched_status": status,
+        }
+
+    async def remove_rule(rule_id: str) -> tuple[str, list[str]]:
+        await hass.services.async_call(
+            DOMAIN, "remove_rule", {"rule_id": rule_id}, blocking=True
+        )
+        path, data = tvh.posts[-1]
+        return path, json.loads(data["uuid"])
+
+    # Scheduled: the timer is cancelled.
+    rule_id = await add_once(hour + 3600)
+    tvh.upcoming = [timer("dvr-1", "scheduled")]
+    await hub._async_poll_dvr(hub.dvr)
+    assert await remove_rule(rule_id) == ("/api/dvr/entry/cancel", ["dvr-1"])
+
+    # Running: the recording is stopped, what was recorded stays.
+    rule_id = await add_once(hour + 3600)
+    tvh.upcoming = [timer("dvr-1", "recording")]
+    await hub._async_poll_dvr(hub.dvr)
+    assert await remove_rule(rule_id) == ("/api/dvr/entry/stop", ["dvr-1"])
+
+    # A timer made elsewhere, removed from the recordings card.
+    tvh.upcoming = [timer("dvr-9", "scheduled")]
+    await hub._async_poll_dvr(hub.dvr)
+    await client.send_json_auto_id({"type": "tv_planner/timer/remove", "uuid": "dvr-9"})
+    assert (await client.receive_json())["success"]
+    path, data = tvh.posts[-1]
+    assert (path, json.loads(data["uuid"])) == ("/api/dvr/entry/cancel", ["dvr-9"])
+
+    # api/idnode/delete would delete a recorded file with its entry.
+    assert "/api/idnode/delete" not in [path for path, _ in tvh.posts]
+
+
+async def test_reminder_fires_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A reminder does not fire again after a reload (e.g. saving options)."""
+    now = int(time.time())
+    hour = now - now % 3600
+    tvh = FakeTvheadend(now)
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    start = hour + 3600
+    await hass.services.async_call(
+        DOMAIN,
+        "add_rule",
+        {
+            "type": "reminder",
+            "title": "Tatort",
+            "channel": "daserste",
+            "start": dt_util.utc_from_timestamp(start),
+        },
+        blocking=True,
+    )
+
+    def check(hub) -> list[str]:
+        fired: list[str] = []
+        hub.event_callback = lambda event_type, data: fired.append(event_type)
+        hub._check_events(start - 60)
+        return fired
+
+    assert check(entry.runtime_data) == ["reminder"]
+    assert check(entry.runtime_data) == []
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    # The rule made just before the reload is kept, and stays quiet.
+    hub = entry.runtime_data
+    assert [r.type for r in hub.rules.values()] == ["reminder"]
+    assert check(hub) == []
+
+
+async def test_cleartext_login_issue(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A repair notice says when the Tvheadend password goes out unencrypted."""
+    tvh = FakeTvheadend(int(time.time()))
+    tvh.register(aioclient_mock)
+    entry = await setup_entry(hass, [tvh_subentry()])
+    hub = entry.runtime_data
+    dvr = hub.dvr
+    issues = ir.async_get(hass)
+    issue_id = f"tvh_cleartext_login_{dvr.id}"
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+    dvr._basic = True
+    hub._update_login_issue(dvr)
+    assert issues.async_get_issue(DOMAIN, issue_id).translation_key == (
+        "tvh_cleartext_login"
+    )
+    dvr.anonymous_access = True
+    hub._update_login_issue(dvr)
+    assert issues.async_get_issue(DOMAIN, issue_id).translation_key == (
+        "tvh_anonymous_login"
+    )
+    dvr._basic = False
+    hub._update_login_issue(dvr)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+
+
 async def test_series_dedup(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
 ) -> None:
@@ -799,6 +932,13 @@ async def test_retention_issue_and_diagnostics(
     }
     assert [r["tv_planner"] for r in recorder["series_rules"]] == [False, True]
     assert [r["record"] for r in recorder["series_rules"]] == [8, 8]
+    # Without a username there is nothing to check.
+    assert recorder["login"] == {
+        "as": None,
+        "admin": None,
+        "anonymous_access": False,
+        "cleartext": False,
+    }
     dump = json.dumps(diag)
     assert all("title" not in source for source in diag["sources"])
     for private in ("tvh.local", "profile-default", "^X$", "ha:123", "abc"):

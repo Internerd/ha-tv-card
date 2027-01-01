@@ -95,6 +95,11 @@ class SourceAuthError(SourceError):
     """Credentials were rejected."""
 
 
+# Long poll of the web interface; its first answer says who is logged in.
+_WHOAMI = "comet/poll"
+_UNREACHABLE = object()
+
+
 class TvheadendSource(EpgSource):
     """Tvheadend server via its JSON API."""
 
@@ -107,6 +112,14 @@ class TvheadendSource(EpgSource):
         super().__init__(*args, **kwargs)
         self._digest: aiohttp.DigestAuthMiddleware | None = None
         self._basic = False
+        self._login_checked = False
+        self._login_lock = asyncio.Lock()
+        # How Tvheadend sees this connection: "user", "anonymous" (it never
+        # asked for the configured credentials), "no_acl" or None (unknown).
+        self.login: str | None = None
+        self.login_admin: bool | None = None
+        # Tvheadend served this connection anonymously without asking.
+        self.anonymous_access = False
 
     @property
     def base_url(self) -> str:
@@ -140,6 +153,11 @@ class TvheadendSource(EpgSource):
         )
         user = self.config.get(CONF_USERNAME) or ""
         password = self.config.get(CONF_PASSWORD) or ""
+        if user and self.base_url.startswith("https://"):
+            # Encrypted: the credentials may go out with the first request.
+            self._basic = True
+        elif user and not self._login_checked and path != _WHOAMI:
+            await self._async_check_login()
         kwargs: dict[str, Any] = {"params": params, "timeout": TIMEOUT}
         if data is not None:
             kwargs["data"] = data
@@ -171,6 +189,58 @@ class TvheadendSource(EpgSource):
             return json.loads(text, strict=False) if text.strip() else {}
         except ValueError as err:
             raise SourceError("Tvheadend sent invalid JSON") from err
+
+    @property
+    def cleartext_login(self) -> bool:
+        """Return True if the password goes out unencrypted (Basic over HTTP)."""
+        return self._basic and not self.base_url.startswith("https://")
+
+    async def _async_check_login(self) -> None:
+        """Find out whether Tvheadend uses the configured account.
+
+        Digest sends no credentials until Tvheadend asks. With an anonymous
+        access entry it may never ask and answer with fewer rights instead,
+        so lists would stay empty without an error. Then the credentials are
+        sent as Basic auth, and a repair notice says that they go out in clear
+        text.
+        """
+        async with self._login_lock:
+            if self._login_checked:
+                return
+            info = await self._async_whoami()
+            if info is _UNREACHABLE:
+                return  # try again with the next request
+            self._login_checked = True
+            if info is None:
+                return  # unknown, e.g. the account may not use the web interface
+            if "username" not in info:
+                self.login = "no_acl"
+            elif info["username"]:
+                self.login = "user"
+            else:
+                self.login = "anonymous"
+                self.anonymous_access = True
+                self._basic = True
+                info = await self._async_whoami()
+                if isinstance(info, dict) and info.get("username"):
+                    self.login = "user"
+            if isinstance(info, dict):
+                self.login_admin = bool(info.get("admin"))
+
+    async def _async_whoami(self) -> Any:
+        """Access info of this connection (what the web interface gets)."""
+        try:
+            result = await self._request(_WHOAMI, {"immediate": 1})
+        except SourceError as err:
+            if isinstance(err.__cause__, (TimeoutError, aiohttp.ClientError)):
+                return _UNREACHABLE
+            return None
+        for message in result.get("messages", []) if isinstance(result, dict) else []:
+            if isinstance(message, dict) and (
+                message.get("notificationClass") == "accessUpdate"
+            ):
+                return message
+        return None
 
     async def async_server_info(self) -> dict[str, Any]:
         """Return server information (version)."""

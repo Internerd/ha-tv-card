@@ -63,6 +63,18 @@ others only fill gaps.
 | **Tvheadend** | Reads channels and EPG from a Tvheadend server and, if you enable it, manages recordings there: favorites stay in Home Assistant, series recordings become auto-recordings, single recordings become timers. Choose the recording profile in the second step. |
 | **SAT>IP** | Reads the EPG that broadcasters send over satellite, straight from a SAT>IP server, without Tvheadend. Servers on your network are found automatically. |
 
+#### Tvheadend login
+
+TV Planner logs in with Digest, which does not send the password over the
+network. It sends the password as plain (Basic) login only over `https://`,
+or when Tvheadend asks for Basic, or when an anonymous access entry lets
+Tvheadend answer without asking (otherwise lists would come back with the
+anonymous rights). Over plain HTTP a repair notice then explains how to
+avoid it.
+
+Removing a single recording or a timer cancels it on Tvheadend, or stops it
+if it is running; recorded files are never deleted.
+
 #### SAT>IP and tuners
 
 Reading the EPG from satellite occupies a tuner of your SAT>IP server for the

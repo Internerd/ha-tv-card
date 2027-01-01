@@ -84,6 +84,7 @@ async def test_tvheadend_subentry(
 ) -> None:
     """Tvheadend: credentials, then the recording profile."""
     entry = await _entry(hass)
+    aioclient_mock.get(f"{TVH}/comet/poll", status=401)
     aioclient_mock.get(f"{TVH}/api/serverinfo", status=401)
     result = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "tvheadend"), context={"source": config_entries.SOURCE_USER}
@@ -105,6 +106,10 @@ async def test_tvheadend_subentry(
     assert result["errors"] == {"base": "invalid_auth"}
 
     aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        f"{TVH}/comet/poll",
+        json={"messages": [{"notificationClass": "accessUpdate", "username": "ha"}]},
+    )
     aioclient_mock.get(f"{TVH}/api/serverinfo", json={"sw_version": "4.3"})
     aioclient_mock.get(
         f"{TVH}/api/dvr/config/grid",

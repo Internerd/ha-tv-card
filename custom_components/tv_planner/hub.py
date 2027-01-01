@@ -53,6 +53,7 @@ from .const import (
     SORT_NAME,
     SORT_NUMBER,
     STORAGE_KEY_CACHE,
+    STORAGE_KEY_EVENTS,
     STORAGE_KEY_LIBRARY,
     STORAGE_KEY_RULES,
     STORAGE_VERSION,
@@ -128,6 +129,11 @@ class TvPlannerHub:
         self._library_store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, STORAGE_KEY_LIBRARY
         )
+        # Reminders and favorites already announced, kept across reloads and
+        # restarts so that an event never fires twice.
+        self._events_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY_EVENTS
+        )
         # Seen/unseen marks set in Home Assistant, by file key.
         self.watched: dict[str, bool] = {}
         self._library: dict[str, Any] | None = None
@@ -199,6 +205,14 @@ class TvPlannerHub:
         self.watched = {
             str(k): bool(v) for k, v in (library.get("watched") or {}).items()
         }
+        events = await self._events_store.async_load() or {}
+        since = time.time() - 86400
+        for key, fired in (events.get("fired") or {}).items():
+            try:
+                if float(fired) > since:
+                    self._fired[str(key)] = float(fired)
+            except (TypeError, ValueError):
+                continue
 
         for subentry in self.entry.subentries.values():
             try:
@@ -241,6 +255,7 @@ class TvPlannerHub:
         self._notify("reload")
         for source in self.sources.values():
             ir.async_delete_issue(self.hass, DOMAIN, _retention_issue_id(source.id))
+            ir.async_delete_issue(self.hass, DOMAIN, _login_issue_id(source.id))
         self._listeners.clear()
         for unsub in self._unsub:
             unsub()
@@ -254,7 +269,14 @@ class TvPlannerHub:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         for source in self.sources.values():
             await source.async_shutdown()
+        # Written now, not after the save delay: a reload (e.g. after saving
+        # the options) reads the stores at once.
         await self._cache_store.async_save(self._cache)
+        await self._rules_store.async_save(
+            {"rules": [r.as_dict() for r in self.rules.values()]}
+        )
+        await self._library_store.async_save({"watched": self.watched})
+        await self._events_store.async_save({"fired": self._fired})
 
     # --------------------------------------------------------- listeners
 
@@ -384,6 +406,28 @@ class TvPlannerHub:
         finally:
             source.busy = False
             self._notify("status")
+            if isinstance(source, TvheadendSource):
+                self._update_login_issue(source)
+
+    @callback
+    def _update_login_issue(self, source: TvheadendSource) -> None:
+        """Warn when the Tvheadend password goes out unencrypted."""
+        issue_id = _login_issue_id(source.id)
+        if not source.cleartext_login:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="tvh_anonymous_login"
+            if source.anonymous_access
+            else "tvh_cleartext_login",
+            translation_placeholders={"server": source.title},
+        )
 
     def _trim_all(self) -> None:
         earliest, latest = self._window()
@@ -1075,6 +1119,7 @@ class TvPlannerHub:
             self.dvr_entries = entries
             self._update_conflicts()
             self._notify("dvr")
+        self._update_login_issue(dvr)
         await self._async_retry_rules(dvr)
         await self._async_migrate_dedup(dvr)
         if time.time() - self._profile_check >= PROFILE_CHECK_SECONDS:
@@ -1277,6 +1322,7 @@ class TvPlannerHub:
             ):
                 continue
             self._fired[fire_id] = now
+            self._save_fired()
             item = self.programme(rule.channel, rule.start)
             self._fire(EVENT_TYPE_REMINDER, rule.channel, item, rule)
         if not favorites:
@@ -1298,7 +1344,11 @@ class TvPlannerHub:
                 )
                 if rule is not None:
                     self._fired[fire_id] = now
+                    self._save_fired()
                     self._fire(EVENT_TYPE_FAVORITE, channel.key, item, rule)
+
+    def _save_fired(self) -> None:
+        self._events_store.async_delay_save(lambda: {"fired": self._fired}, 1)
 
     def _fire(
         self, event_type: str, key: str, item: Programme | None, rule: Rule
@@ -1387,3 +1437,7 @@ __all__ = ["DOMAIN", "TvPlannerConfigEntry", "TvPlannerHub"]
 
 def _retention_issue_id(source_id: str) -> str:
     return f"dvr_log_retention_{source_id}"
+
+
+def _login_issue_id(source_id: str) -> str:
+    return f"tvh_cleartext_login_{source_id}"

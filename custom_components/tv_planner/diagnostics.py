@@ -147,6 +147,13 @@ async def _recorder(dvr: TvheadendSource) -> dict[str, Any]:
         info = await dvr.async_server_info()
         out["server_version"] = info.get("sw_version")
         out["api_version"] = info.get("api_version")
+        # How Tvheadend sees the login; no names.
+        out["login"] = {
+            "as": dvr.login,
+            "admin": dvr.login_admin,
+            "anonymous_access": dvr.anonymous_access,
+            "cleartext": dvr.cleartext_login,
+        }
         if profile := await dvr.async_dvr_profile():
             # Name and id are left out: users name their profiles themselves.
             out["profile"] = {

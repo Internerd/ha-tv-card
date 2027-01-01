@@ -444,6 +444,14 @@
     "dvr_log_on_remove": {
       "title": "Tvheadend forgets recordings when their file is deleted",
       "description": "The recording profile \"{profile}\" on {server} deletes the information about a recording together with its file. Series recordings then no longer recognise that episode and record its repeats again.\n\nIn Tvheadend, open Configuration → Recording → Digital Video Recorder Profiles, choose \"{profile}\" and set \"Recording info retention period\" to \"Forever\" (switch the view level to Expert to see it). How long the files themselves are kept is a separate setting."
+    },
+    "tvh_anonymous_login": {
+      "title": "Tvheadend password is sent unencrypted",
+      "description": "{server} answers without a login because an anonymous access entry allows it, so TV Planner sends the username and password with every request to get the account's rights. Over plain HTTP they can be read on the network.\n\nEither connect to Tvheadend with https://, or in Tvheadend open Configuration → Users → Access Entries and take the rights away from the anonymous entry (username \"*\"), so that Tvheadend asks for the login. TV Planner then logs in with Digest, which does not send the password."
+    },
+    "tvh_cleartext_login": {
+      "title": "Tvheadend password is sent unencrypted",
+      "description": "{server} asks for a plain (Basic) login, so the username and password go over the network unencrypted.\n\nEither connect to Tvheadend with https://, or in Tvheadend open Configuration → General → Base and set \"Authentication type\" to \"Digest\" (the field appears at view level Expert)."
     }
   }
 }

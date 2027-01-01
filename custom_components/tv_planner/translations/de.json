@@ -444,6 +444,14 @@
     "dvr_log_on_remove": {
       "title": "Tvheadend vergisst Aufnahmen, wenn ihre Datei gelöscht wird",
       "description": "Das Aufnahmeprofil „{profile}“ auf {server} löscht die Angaben zu einer Aufnahme zusammen mit ihrer Datei. Serienaufnahmen erkennen diese Folge danach nicht mehr und nehmen ihre Wiederholungen erneut auf.\n\nIn Tvheadend unter „Configuration → Recording → Digital Video Recorder Profiles“ (deutsche Oberfläche entsprechend) das Profil „{profile}“ wählen und die Aufbewahrung der Aufnahme-Informationen (englisch „Recording info retention period“) auf „Für immer“ stellen. Das Feld erscheint erst in der Ansichtsstufe „Experte“. Wie lange die Dateien selbst bleiben, ist eine eigene Einstellung."
+    },
+    "tvh_anonymous_login": {
+      "title": "Tvheadend-Passwort wird unverschlüsselt gesendet",
+      "description": "{server} antwortet ohne Anmeldung, weil ein anonymer Zugangseintrag das erlaubt. TV Planner sendet deshalb Benutzername und Passwort bei jeder Anfrage mit, um die Rechte des Kontos zu bekommen. Über unverschlüsseltes HTTP sind sie im Netzwerk lesbar.\n\nEntweder Tvheadend über https:// verbinden, oder in Tvheadend unter „Configuration → Users → Access Entries“ (deutsche Oberfläche entsprechend) dem anonymen Eintrag (Benutzername „*“) die Rechte nehmen, damit Tvheadend nach der Anmeldung fragt. TV Planner meldet sich dann mit Digest an, das das Passwort nicht überträgt."
+    },
+    "tvh_cleartext_login": {
+      "title": "Tvheadend-Passwort wird unverschlüsselt gesendet",
+      "description": "{server} verlangt eine einfache Anmeldung (Basic), daher gehen Benutzername und Passwort unverschlüsselt über das Netzwerk.\n\nEntweder Tvheadend über https:// verbinden, oder in Tvheadend unter „Configuration → General → Base“ (deutsche Oberfläche entsprechend) die Anmeldeart (englisch „Authentication type“) auf „Digest“ stellen. Das Feld erscheint erst in der Ansichtsstufe „Experte“."
     }
   }
 }
